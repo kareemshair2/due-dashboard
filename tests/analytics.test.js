@@ -100,6 +100,25 @@ describe("summarizeBranches", () => {
     expect(branchShare(summary, "Hold")).toBeNull();
   });
 
+  it("aggregates multiple records per branch into a single entry", () => {
+    const summary = summarizeBranches(
+      [
+        { branch: "Speed", pickup: 10 },
+        { branch: "Speed", pickup: 5 },
+        { branch: "Speed", pickup: 16 },
+        { branch: "Kaabo", pickup: 0 },
+      ],
+      [],
+    );
+    expect(summary.count).toBe(2);
+    expect(summary.list.map((item) => [item.branch, item.pickup, item.records])).toEqual([
+      ["Speed", 31, 3],
+      ["Kaabo", 0, 1],
+    ]);
+    expect(summary.activeCount).toBe(1);
+    expect(summary.zero.map((item) => item.branch)).toEqual(["Kaabo"]);
+  });
+
   it("handles an empty branch list", () => {
     const empty = summarizeBranches([], []);
     expect(empty.totalPickup).toBe(0);
