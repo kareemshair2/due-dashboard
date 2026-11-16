@@ -81,6 +81,30 @@ describe("parseTab: Orders", () => {
       ),
     ).toThrow(SchemaError);
   });
+
+  it("skips rows that contain only a date and no substantive data", () => {
+    const dateOnly = {
+      orders: parseTab(
+        "orders",
+        { headers: ordersRaw.headers, rows: [["2026-11-09", null, "PICK UP", null, ""]] },
+        testConfig,
+      ),
+      branches: parseTab(
+        "branches",
+        { headers: branchesRaw.headers, rows: [["2026-11-09", null, null, ""]] },
+        testConfig,
+      ),
+      cars: parseTab(
+        "cars",
+        { headers: carsRaw.headers, rows: [["2026-11-09", null, null, null, null, null, null, null, null, ""]] },
+        testConfig,
+      ),
+    };
+    for (const tab of Object.values(dateOnly)) {
+      expect(tab.rows).toEqual([]);
+      expect(tab.skippedRows).toBe(1);
+    }
+  });
 });
 
 describe("parseTab: Branches", () => {

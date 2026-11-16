@@ -41,7 +41,7 @@ function parseOrdersRow(row, index, map, headers, config) {
   const customerRaw = cell(row, map.customer);
   const statusRaw = cell(row, map.status);
   const quantityRaw = cell(row, map.quantity);
-  if (!hasAny([dateRaw, customerRaw, quantityRaw])) return null;
+  if (!hasAny([customerRaw, quantityRaw])) return null;
 
   const parsedDate = parseDate(dateRaw, config.dateOrder);
   return {
@@ -66,7 +66,7 @@ function parseBranchesRow(row, index, map, headers, config) {
   const dateRaw = cell(row, map.date);
   const branchRaw = cell(row, map.branch);
   const pickupRaw = cell(row, map.pickup);
-  if (!hasAny([dateRaw, branchRaw, pickupRaw])) return null;
+  if (!hasAny([branchRaw, pickupRaw])) return null;
 
   const parsedDate = parseDate(dateRaw, config.dateOrder);
   const branch = text(branchRaw) || null;
@@ -97,7 +97,7 @@ function parseCarsRow(row, index, map, headers, config) {
   const fuelRaw = cell(row, map.fuel);
   const costRaw = cell(row, map.cost);
   const kmRaw = cell(row, map.km);
-  if (!hasAny([dateRaw, driverRaw, vehicleRaw, startRaw, endRaw, fuelRaw, costRaw])) return null;
+  if (!hasAny([driverRaw, vehicleRaw, startRaw, endRaw, fuelRaw, costRaw])) return null;
 
   const parsedDate = parseDate(dateRaw, config.dateOrder);
   const start = parseNumber(startRaw);
