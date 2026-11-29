@@ -1,5 +1,8 @@
 import Chart from "chart.js/auto";
+import ChartDataLabels from "chartjs-plugin-datalabels";
 import { icon } from "../utils/icons.js";
+
+Chart.register(ChartDataLabels);
 
 const registry = new Map();
 
@@ -38,6 +41,30 @@ export function applyChartDefaults() {
   Chart.defaults.plugins.tooltip.bodyFont = { family };
   Chart.defaults.plugins.tooltip.padding = 10;
   Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.plugins.datalabels = {
+  display: (context) => {
+    const type = /** @type {any} */ (context.chart.config).type;
+    return type === "bar" || type === "line";
+  },
+  color: cssVar("--ink", "#1b2733"),
+  font: {
+    family: '"Almarai", "Changa", "Segoe UI", sans-serif',
+    size: 10,
+    weight: 700,
+  },
+  formatter: (value) => {
+    if (value === null || value === undefined) return "";
+    return Number.isFinite(value) ? value.toLocaleString("en-EG", { maximumFractionDigits: 0 }) : "";
+  },
+  anchor: "end",
+  align: "top",
+  offset: 4,
+  padding: 2,
+  backgroundColor: "rgba(255, 255, 255, 0.85)",
+  borderRadius: 4,
+  borderWidth: 0,
+  clip: false,
+};
 }
 
 export function destroyCharts() {
