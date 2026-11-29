@@ -1,5 +1,5 @@
 import { icon } from "../utils/icons.js";
-import { formatDelta, formatNumber } from "../utils/formatters.js";
+import { formatDelta } from "../utils/formatters.js";
 
 export function deltaBadge(delta) {
   if (!delta) return "";
@@ -20,8 +20,6 @@ export function kpiCard({
   accent = false,
   tooltip = "",
   delta = null,
-  sampleSize = null,
-  description = "",
 }) {
   return `
     <article class="kpi-card${accent ? " is-accent" : ""}">
@@ -36,9 +34,8 @@ export function kpiCard({
         <span class="kpi-value">${value}</span>
         ${unit ? `<span class="kpi-unit">${unit}</span>` : ""}
       </div>
-      ${description ? `<div class="kpi-description">${description}</div>` : ""}
       <div class="kpi-bottom">
-        <span class="kpi-note">${note || sampleSize ? `مستند إلى ${formatNumber(sampleSize)} سجل` : "&nbsp;"}</span>
+        <span class="kpi-note">${note || "&nbsp;"}</span>
         ${deltaBadge(delta)}
       </div>
     </article>
