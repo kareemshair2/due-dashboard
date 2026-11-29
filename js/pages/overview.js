@@ -162,6 +162,9 @@ function contentHtml(state, filters) {
       iconName: "Package",
       accent: true,
       delta: previous ? pctDelta(orders.totalQuantity, previous.orders.totalQuantity) : null,
+      sampleSize: orders.count,
+      description: "مجموع كميات جميع الطلبات في الفترة المختارة",
+      tooltip: "المعادلة: مجموع عمود الكمية لكل طلبات PICK UP وHOLD.",
     }),
     kpiCard({
       label: "PICK UP",
@@ -170,6 +173,9 @@ function contentHtml(state, filters) {
       note: `${formatNumber(orders.pickUpCount)} طلب · ${formatPercent(orders.pickUpShare)}`,
       iconName: "ShoppingBag",
       delta: previous ? pctDelta(orders.pickUpQuantity, previous.orders.pickUpQuantity) : null,
+      sampleSize: orders.pickUpCount,
+      description: "كمية الطلبات بحالة PICK UP فقط",
+      tooltip: "المعادلة: مجموع الكميات للطلبات التي حالتها PICK UP.",
     }),
     kpiCard({
       label: "HOLD",
@@ -177,6 +183,10 @@ function contentHtml(state, filters) {
       unit: "وحدة",
       note: `${formatNumber(orders.holdCount)} طلب · ${formatPercent(orders.holdShare)}`,
       iconName: "AlertTriangle",
+      delta: previous ? pctDelta(orders.holdQuantity, previous.orders.holdQuantity, true) : null,
+      sampleSize: orders.holdCount,
+      description: "كمية الطلبات بحالة HOLD (معلقة) — زيادة الرقم تعني تراجعاً تشغيلياً",
+      tooltip: "المعادلة: مجموع الكميات للطلبات التي حالتها HOLD. زيادة هذا المؤشر تعني تراجعاً في الأداء.",
     }),
     kpiCard({
       label: "متوسط الكمية لكل طلب",
@@ -184,6 +194,10 @@ function contentHtml(state, filters) {
       unit: "وحدة",
       note: `${formatNumber(orders.customersCount)} عميل`,
       iconName: "TrendingUp",
+      delta: previous ? pctDelta(orders.averageQuantity, previous.orders.averageQuantity) : null,
+      sampleSize: orders.count,
+      description: "إجمالي الكميات ÷ عدد الطلبات",
+      tooltip: "المعادلة: إجمالي الكمية ÷ عدد الطلبات التي لها كمية صالحة.",
     }),
     kpiCard({
       label: "PICK UP الفروع",
@@ -191,6 +205,10 @@ function contentHtml(state, filters) {
       unit: "وحدة",
       note: `${formatNumber(branches.activeCount)} فرع نشط من ${formatNumber(branches.count)}`,
       iconName: "GitBranch",
+      delta: previous ? pctDelta(branches.totalPickup, previous.branches.totalPickup) : null,
+      sampleSize: branches.count,
+      description: "مجموع عدد PICK UP المسجل في جدول الفروع (لا يشمل السجلات الاستثنائية)",
+      tooltip: "المعادلة: مجموع عمود عدد PICK UP لكل الفروع العادية، مستبعدة سجل Hold الاستثنائي.",
     }),
     kpiCard({
       label: "رحلات العربات",
@@ -199,6 +217,9 @@ function contentHtml(state, filters) {
       note: `${formatNumber(cars.records)} سجل · ${formatNumber(cars.vehicleCount)} عربة`,
       iconName: "Route",
       delta: previous ? pctDelta(cars.tripCount, previous.cars.tripCount) : null,
+      sampleSize: cars.tripCount,
+      description: "عدد الرحلات الصالحة (عداد التسليم ≥ عداد الاستلام، وليستا صفراً معًا)",
+      tooltip: "المعادلة: سجلات العربات التي تحققت فيها شروط العداد الصالحة فحسب.",
     }),
     kpiCard({
       label: "إجمالي المسافة",
@@ -207,6 +228,9 @@ function contentHtml(state, filters) {
       note: `متوسط ${formatDecimal(cars.averageTrip)} كم/رحلة`,
       iconName: "Gauge",
       delta: previous ? pctDelta(cars.totalDistance, previous.cars.totalDistance) : null,
+      sampleSize: cars.tripCount,
+      description: "مجموع المسافات المحسوبة من فرق العدادات للرحلات الصالحة فقط",
+      tooltip: "المعادلة: مجموع (عداد التسليم − عداد الاستلام) لكل رحلة صالحة. لا تُستخدم قيمة عدد الكيلوات المسجلة.",
     }),
     kpiCard({
       label: "كفاءة الوقود",
@@ -214,6 +238,10 @@ function contentHtml(state, filters) {
       unit: "كم/لتر",
       note: `${formatNumber(cars.totalFuel)} لتر · ${formatCurrency(cars.totalCost)}`,
       iconName: "Fuel",
+      delta: previous ? pctDelta(cars.efficiency, previous.cars.efficiency) : null,
+      sampleSize: cars.tripCount,
+      description: "إجمالي المسافة ÷ إجمالي الوقود في الرحلات الصالحة",
+      tooltip: "المعادلة: المسافة الإجمالية ÷ إجمالي اللترات للرحلات التي لها وقود أكبر من صفر.",
     }),
   ];
 
