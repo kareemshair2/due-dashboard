@@ -5,6 +5,9 @@ export function summarizeBranches(rows, exceptionalRows = []) {
     rows.map((row) => row.pickup).filter((value) => Number.isFinite(value)),
   );
 
+  const distinctDays = new Set(rows.map((row) => row.date).filter(Boolean)).size;
+  const averageDailyPickup = distinctDays ? totalPickup / distinctDays : null;
+
   // Aggregate records by branch name so each branch appears once.
   const map = new Map();
   for (const row of rows) {
@@ -36,6 +39,8 @@ export function summarizeBranches(rows, exceptionalRows = []) {
     list,
     count: list.length,
     totalPickup,
+    distinctDays,
+    averageDailyPickup,
     activeCount: active.length,
     zeroCount: zero.length,
     averageActive: active.length ? totalPickup / active.length : null,

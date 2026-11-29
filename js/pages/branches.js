@@ -4,6 +4,7 @@ import { chartCard, renderChart, CHART_COLORS } from "../components/chart.js";
 import { tableCard, sortRows } from "../components/table.js";
 import { icon } from "../utils/icons.js";
 import {
+  formatDate,
   formatDateRange,
   formatDecimal,
   formatNumber,
@@ -121,6 +122,76 @@ function exceptionPanel(summary) {
   `;
 }
 
+function branchHeatmapHtml(summary) {
+  if (!summary.list.length) {
+    return `<div class="table-empty">لا توجد سجلات فروع لعرض الخريطة الحرارية.</div>`;
+  }
+
+  const days = [
+    ...new Set(summary.rows.map((row) => row.date).filter(Boolean)),
+  ].sort();
+
+  // Matrix: branch -> day -> pickup sum
+  const matrix = new Map();
+  for (const item of summary.list) {
+    const dayMap = new Map();
+    days.forEach((d) => dayMap.set(d, 0));
+    for (const row of item.rows) {
+      if (row.date && dayMap.has(row.date)) {
+        dayMap.set(row.date, (dayMap.get(row.date) || 0) + (Number.isFinite(row.pickup) ? row.pickup : 0));
+      }
+    }
+    matrix.set(item.branch, dayMap);
+  }
+
+  const maxVal = Math.max(1, ...summary.list.map((item) => item.pickup));
+  const intensity = (value) => {
+    const ratio = value / maxVal;
+    if (ratio <= 0) return "rgba(255,255,255,0.35)";
+    if (ratio <= 0.25) return "rgba(164, 14, 14, 0.18)";
+    if (ratio <= 0.5) return "rgba(164, 14, 14, 0.45)";
+    if (ratio <= 0.75) return "rgba(164, 14, 14, 0.72)";
+    return "rgba(164, 14, 14, 1)";
+  };
+
+  const headerCells = days
+    .map(
+      (d) => `<th style="position:sticky;top:0;background:#fff;z-index:2">${formatDate(d)}</th>`,
+    )
+    .join("");
+
+  const bodyRows = summary.list
+    .map(
+      (item) => {
+        const dayMap = matrix.get(item.branch);
+        const cells = days
+          .map(
+            (d) => {
+              const v = dayMap.get(d) || 0;
+              return `<td style="background:${intensity(v)};text-align:center">${v > 0 ? v : ""}</td>`;
+            },
+          )
+            .join("");
+        return `<tr><td style="position:sticky;left:0;background:#fff;font-weight:700;z-index:2">${item.branch}</td>${cells}</tr>`;
+      },
+    )
+    .join("");
+
+  return `
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);">
+      <table class="tbl" style="min-width:640px">
+        <thead>
+          <tr><th>الفرع</td>${headerCells}</tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    </div>
+    <div class="muted" style="font-size:11.5px;margin-top:6px">
+      تدرج اللون من الأبيض (صفر) إلى الأحمر الغامق (أعلى قيمة). يمثل كل عمود يوماً وكل صف فرعاً.
+    </div>
+  `;
+}
+
 function contentHtml(state, filters) {
   const summary = compute(state, filters);
   const insights = buildInsights({
@@ -165,6 +236,13 @@ function contentHtml(state, filters) {
       unit: "وحدة",
       note: `${formatNumber(summary.activeCount)} فرع نشط`,
       iconName: "Gauge",
+    }),
+    kpiCard({
+      label: "متوسط PICK UP اليومي",
+      value: formatDecimal(summary.averageDailyPickup),
+      unit: "وحدة/يوم",
+      note: `على ${formatNumber(summary.distinctDays)} يوم`,
+      iconName: "TrendingUp",
     }),
     kpiCard({
       label: "أعلى فرع",
@@ -267,6 +345,18 @@ function contentHtml(state, filters) {
           </div>
         </div>
         <div class="card-body">${insightList(insights)}</div>
+      </section>
+    </div>
+
+    <div class="section">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-head-copy">
+            <span class="card-title">الخريطة الحرارية للنشاط اليومي بالفروع</span>
+            <span class="card-subtitle">عدد PICK UP لكل فرع في كل يوم</span>
+          </div>
+        </div>
+        <div class="card-body">${branchHeatmapHtml(summary)}</div>
       </section>
     </div>
 

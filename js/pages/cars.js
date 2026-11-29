@@ -110,6 +110,51 @@ function insightList(insights) {
   `;
 }
 
+function driverAttendanceHtml(driverDaily) {
+  if (!driverDaily.length) {
+    return `<div class="table-empty">لا توجد سجلات حضور وانصراف للسائقين.</div>`;
+  }
+  const rows = driverDaily
+    .map(
+      (item) => `
+      <tr>
+        <td>${formatDate(item.date)}</td>
+        <td><span class="cell-main">${item.driver}</span></td>
+        <td>${item.shifts}</td>
+        <td>
+          <span class="badge badge-success">الحضور: ${item.checkIn}</span>
+          ${item.startOdometer !== null ? `<br><span class="cell-sub">ع ${formatNumber(item.startOdometer)}</span>` : ""}
+        </td>
+        <td>
+          <span class="badge badge-neutral">الانصراف: ${item.checkOut}</span>
+          ${item.endOdometer !== null ? `<br><span class="cell-sub">ع ${formatNumber(item.endOdometer)}</span>` : ""}
+        </td>
+        <td class="numeric">${formatNumber(item.trips)}</td>
+        <td class="numeric">${formatNumber(item.distance)}</td>
+        <td class="numeric">${formatDecimal(item.fuel)}</td>
+      </tr>
+    `,
+    )
+    .join("");
+  return `
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>السائق</th>
+          <th>الوردية</th>
+          <th>الحضور</th>
+          <th>الانصراف</th>
+          <th>الرحلات</th>
+          <th>المسافة</th>
+          <th>الوقود</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
 function contentHtml(state, filters) {
   const summary = compute(state, filters);
   const insights = buildInsights({
@@ -167,6 +212,13 @@ function contentHtml(state, filters) {
       unit: "ج.م/كم",
       note: "التكلفة ÷ المسافة",
       iconName: "CircleDollarSign",
+    }),
+    kpiCard({
+      label: "متوسط تكلفة اللتر",
+      value: formatDecimal2(summary.costPerLiter),
+      unit: "ج.م/لتر",
+      note: "إجمالي التكلفة ÷ إجمالى اللترات",
+      iconName: "Fuel",
     }),
     kpiCard({
       label: "سجلات غير صالحة",
@@ -296,6 +348,29 @@ function contentHtml(state, filters) {
           </div>
         </div>
         <div class="card-body">${insightList(insights)}</div>
+      </section>
+    </div>
+
+    <div class="section chart-grid">
+      ${chartCard({
+        id: "car-driver",
+        title: "المسافة حسب السائق",
+        subtitle: "إجمالي المسافة المقطوعة لكل سائق",
+        empty: summary.byDriver.length === 0,
+      })}
+    </div>
+
+    <div class="section">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-head-copy">
+            <span class="card-title">حضور وانصراف السائقين</span>
+            <span class="card-subtitle">يومياً حسب الوردية والقراءة المسجلة للعداد</span>
+          </div>
+        </div>
+        <div class="card-body">
+          ${driverAttendanceHtml(summary.driverDaily)}
+        </div>
       </section>
     </div>
 
@@ -444,6 +519,37 @@ function mount(root, state) {
                 label: "كم/لتر",
                 data: efficiencyVehicles.map((item) => item.efficiency),
                 backgroundColor: efficiencyVehicles.map((_, index) =>
+                  CHART_COLORS[index % CHART_COLORS.length],
+                ),
+                borderRadius: 5,
+                borderSkipped: false,
+                barThickness: 18,
+              },
+            ],
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { beginAtZero: true },
+              y: { reverse: true, grid: { display: false } },
+            },
+          },
+        });
+      }
+
+      if (summary.byDriver.length) {
+        renderChart("car-driver", {
+          type: "bar",
+          data: {
+            labels: summary.byDriver.map((item) => item.driver),
+            datasets: [
+              {
+                label: "المسافة (كم)",
+                data: summary.byDriver.map((item) => item.distance),
+                backgroundColor: summary.byDriver.map((_, index) =>
                   CHART_COLORS[index % CHART_COLORS.length],
                 ),
                 borderRadius: 5,

@@ -157,10 +157,19 @@ function contentHtml(state, filters) {
         : "لا يوجد عملاء",
       iconName: "Users",
     }),
+    kpiCard({
+      label: "المتوسط اليومي للكميات",
+      value: formatDecimal(
+        summary.byDay.length ? summary.totalQuantity / summary.byDay.length : null,
+      ),
+      unit: "وحدة/يوم",
+      note: `على ${formatNumber(summary.byDay.length)} يوم`,
+      iconName: "TrendingUp",
+    }),
   ];
 
   const trend = summary.byDay;
-  const customers = summary.byCustomer.slice(0, 7);
+  const customers = summary.byCustomer;
   const sorted = sortedRows(state, filters);
 
   const columns = [
@@ -220,8 +229,8 @@ function contentHtml(state, filters) {
     <div class="section insight-columns">
       ${chartCard({
         id: "ord-customers",
-        title: "أعلى العملاء بالكمية",
-        subtitle: "أعلى 7 عملاء في الفترة المحددة",
+        title: "الكمية حسب العميل",
+        subtitle: "جميع العملاء ومجموع الكميات",
         empty: customers.length === 0,
       })}
       <section class="card">
@@ -363,7 +372,7 @@ function mount(root, state) {
         });
       }
 
-      const customers = summary.byCustomer.slice(0, 7);
+      const customers = summary.byCustomer;
       if (customers.length) {
         renderChart("ord-customers", {
           type: "bar",

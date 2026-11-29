@@ -74,22 +74,118 @@ export function summarizeCars(rows) {
 
   const byDay = [...dayMap.values()].sort((a, b) => a.date.localeCompare(b.date));
 
+  // ---- سائقون: حضور وانصراف per day ----
+  const driverDailyMap = new Map();
+  const driverMap = new Map();
+  for (const row of rows) {
+    const driver = row.driver || "غير محدد";
+    const date = row.date || "غير محدد";
+    const dayKey = `${date}|${driver}`;
+
+    if (!driverDailyMap.has(dayKey)) {
+      driverDailyMap.set(dayKey, {
+        date,
+        driver,
+        records: 0,
+        trips: 0,
+        distance: 0,
+        fuel: 0,
+        cost: 0,
+        shifts: new Set(),
+        vehicles: new Set(),
+        checkIn: null,
+        checkOut: null,
+        startOdometer: null,
+        endOdometer: null,
+      });
+    }
+    const day = driverDailyMap.get(dayKey);
+    day.records += 1;
+    if (row.shift) day.shifts.add(row.shift);
+    if (row.vehicle) day.vehicles.add(row.vehicle);
+    if (row.isTrip) {
+      day.trips += 1;
+      day.distance += row.distance;
+    }
+    if (Number.isFinite(row.fuel) && row.fuel > 0) day.fuel += row.fuel;
+    if (Number.isFinite(row.cost)) day.cost += row.cost;
+    if (day.checkIn === null) {
+      day.checkIn = row.shift || "—";
+      day.startOdometer = row.start;
+    }
+    day.checkOut = row.shift || "—";
+    day.endOdometer = row.end;
+
+    if (!driverMap.has(driver)) {
+      driverMap.set(driver, {
+        driver,
+        records: 0,
+        trips: 0,
+        distance: 0,
+        fuel: 0,
+        cost: 0,
+        days: new Set(),
+        shifts: new Set(),
+        vehicles: new Set(),
+      });
+    }
+    const d = driverMap.get(driver);
+    d.records += 1;
+    d.days.add(date);
+    if (row.shift) d.shifts.add(row.shift);
+    if (row.vehicle) d.vehicles.add(row.vehicle);
+    if (row.isTrip) {
+      d.trips += 1;
+      d.distance += row.distance;
+    }
+    if (Number.isFinite(row.fuel) && row.fuel > 0) d.fuel += row.fuel;
+    if (Number.isFinite(row.cost)) d.cost += row.cost;
+  }
+
+  const driverDaily = [...driverDailyMap.values()]
+    .map((item) => ({
+      ...item,
+      shifts: [...item.shifts].join("، ") || "—",
+      vehicles: [...item.vehicles].join("، ") || "—",
+    }))
+    .sort((a, b) => {
+      const c = a.date.localeCompare(b.date);
+      return c !== 0 ? c : a.driver.localeCompare(b.driver, "ar");
+    });
+
+  const byDriver = [...driverMap.values()]
+    .map((item) => ({
+      ...item,
+      days: item.days.size,
+      shifts: [...item.shifts].join("، ") || "—",
+      vehicles: [...item.vehicles].join("، ") || "—",
+      efficiency: safeEfficiency(item.distance, item.fuel),
+      costPerLiter: item.fuel > 0 ? item.cost / item.fuel : null,
+      averageDailyDistance: item.days.size ? item.distance / item.days.size : null,
+    }))
+    .sort((a, b) => b.distance - a.distance || a.driver.localeCompare(b.driver, "ar"));
+
+  const costPerLiter = totalFuel > 0 ? totalCost / totalFuel : null;
+
   return {
     rows,
     records: rows.length,
     tripCount: trips.length,
     invalidCount: invalid.length,
     vehicleCount: vehicleMap.size,
-    driverCount: new Set(rows.map((row) => row.driver).filter(Boolean)).size,
+    driverCount: driverMap.size,
     totalDistance,
     totalFuel,
     totalCost,
     totalKmRaw,
     efficiency: safeEfficiency(totalDistance, totalFuel),
     costPerKm: totalDistance > 0 ? totalCost / totalDistance : null,
+    costPerLiter,
     averageTrip: trips.length ? totalDistance / trips.length : null,
     byVehicle,
     byDay,
+    byDriver,
+    driverDaily,
     invalidRows: invalid,
   };
 }
