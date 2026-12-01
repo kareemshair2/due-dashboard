@@ -574,26 +574,8 @@ export function validateAttend(rows) {
       );
     }
 
-    // عدد الرحلات اختياري في حالات الغياب، لا نبلغ عنه كمشكلة إذا كان الغياب مسجلاً
-    if (
-      row.attendance &&
-      row.attendance !== "غياب بدون اذن" &&
-      row.attendance !== "غياب ب اذن" &&
-      !row.trips
-    ) {
-      issues.push(
-        makeIssue({
-          tab: "attend",
-          row: row.__row,
-          code: "ATT_MISSING_TRIPS",
-          severity: "warning",
-          field: "trips",
-          value: row.tripsRaw,
-          message: "عدد الرحلات مفقود أو غير صالح.",
-          record: row,
-        }),
-      );
-    }
+    // عدد الرحلات إضافة اختيارية: قد لا يقوم بها الموظف، أو تكون القيمة 0.
+    // لا يُعتبر غيابًا ولا يُبلَّغ عنه كمسألة جودة بيانات.
   }
 
   issues.push(

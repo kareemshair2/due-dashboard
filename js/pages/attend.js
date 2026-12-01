@@ -1,3 +1,4 @@
+import { dataNote } from "../components/states.js";
 import { pageScaffold, mountPage } from "../components/page.js";
 import { kpiCard, kpiGrid } from "../components/kpi.js";
 import { chartCard, renderChart, CHART_COLORS } from "../components/chart.js";
@@ -310,6 +311,12 @@ function contentHtml(state, filters) {
   ];
 
   return `
+    ${dataNote({
+      iconName: "Info",
+      text:
+        "معدل الحضور يُحسب من <strong>حالة الحضور</strong> فقط (حضور / تأخير / غياب بإذن). أما <strong>عدد الرحلات</strong> فهو إضافة اختيارية؛ عدم تسجيله أو كونه صفرًا لا يعني غيابًا ولا يُعد مشكلة في جودة البيانات.",
+    })}
+    <div style="height:14px"></div>
     ${kpiGrid(cards)}
 
     <div class="section chart-grid">
