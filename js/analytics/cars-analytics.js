@@ -14,6 +14,14 @@ export function summarizeCars(rows) {
   const totalCost = sum(
     rows.map((row) => row.cost).filter((value) => Number.isFinite(value)),
   );
+  // متوسط سعر اللتر: تُجمع التكلفة واللترات من نفس السجلات فقط،
+  // حتى لا تدخل تكلفة سجل بلا لترات في القسمة.
+  const fuelRows = rows.filter(
+    (row) => Number.isFinite(row.fuel) && row.fuel > 0 && Number.isFinite(row.cost),
+  );
+  const fuelCost = sum(fuelRows.map((row) => row.cost));
+  const fuelLiters = sum(fuelRows.map((row) => row.fuel));
+  const costPerLiter = fuelLiters > 0 ? fuelCost / fuelLiters : null;
   const totalKmRaw = sum(
     rows.map((row) => row.kmRaw).filter((value) => Number.isFinite(value)),
   );
@@ -165,8 +173,6 @@ export function summarizeCars(rows) {
     }))
     .sort((a, b) => b.distance - a.distance || a.driver.localeCompare(b.driver, "ar"));
 
-  const costPerLiter = totalFuel > 0 ? totalCost / totalFuel : null;
-
   return {
     rows,
     records: rows.length,
@@ -177,6 +183,8 @@ export function summarizeCars(rows) {
     totalDistance,
     totalFuel,
     totalCost,
+    fuelCost,
+    fuelLiters,
     totalKmRaw,
     efficiency: safeEfficiency(totalDistance, totalFuel),
     costPerKm: totalDistance > 0 ? totalCost / totalDistance : null,

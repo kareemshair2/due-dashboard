@@ -24,8 +24,14 @@ export const meta = {
     "تحليل المسافات والوقود والتكلفة المحسوبة من عدادات العربات، مع التحقق من صلاحية القراءات.",
 };
 
-/** @type {{ sort: { key: string, dir: string }, page: number, pageSize: number | "all" }} */
-const ui = { sort: { key: "date", dir: "desc" }, page: 1, pageSize: 10 };
+/** @type {{ sort: { key: string, dir: string }, page: number, pageSize: number | "all", attPage: number, attSize: number | "all" }} */
+const ui = {
+  sort: { key: "date", dir: "desc" },
+  page: 1,
+  pageSize: 10,
+  attPage: 1,
+  attSize: 10,
+};
 
 function optionsFor(state) {
   return {
@@ -110,48 +116,120 @@ function insightList(insights) {
   `;
 }
 
+function attendancePagination({ page, totalPages, start, end, total, size, perPage }) {
+  if (!total) return "";
+  const buttons = [];
+  const from = Math.max(1, Math.min(page - 2, totalPages - 4));
+  const to = Math.min(totalPages, from + 4);
+  for (let index = from; index <= to; index += 1) {
+    buttons.push(
+      `<button type="button" class="page-btn${index === page ? " is-active" : ""}" data-att-page="${index}">${index}</button>`,
+    );
+  }
+  return `
+    <div class="table-pagination att-pagination">
+      <span class="page-info">عرض <strong>${start}–${end}</strong> من <strong>${total}</strong></span>
+      <div class="page-controls">
+        <button type="button" class="page-btn" data-att-page="${page - 1}"${page <= 1 ? " disabled" : ""} aria-label="السابق">${icon("ChevronRight", 13)}</button>
+        ${buttons.join("")}
+        <button type="button" class="page-btn" data-att-page="${page + 1}"${page >= totalPages ? " disabled" : ""} aria-label="التالي">${icon("ChevronLeft", 13)}</button>
+      </div>
+      <label class="page-size">
+        صفوف
+        <select class="select" data-att-size>
+          ${[10, 25, 50]
+            .map(
+              (value) =>
+                `<option value="${value}"${String(size) === String(value) ? " selected" : ""}>${value}</option>`,
+            )
+            .join("")}
+          <option value="all"${size === "all" ? " selected" : ""}>الكل</option>
+        </select>
+      </label>
+    </div>
+  `;
+}
+
 function driverAttendanceHtml(driverDaily) {
   if (!driverDaily.length) {
     return `<div class="table-empty">لا توجد سجلات حضور وانصراف للسائقين.</div>`;
   }
+
+  const totalTrips = driverDaily.reduce((sum, item) => sum + item.trips, 0);
+  const totalDistance = driverDaily.reduce((sum, item) => sum + item.distance, 0);
+  const totalFuel = driverDaily.reduce((sum, item) => sum + (item.fuel || 0), 0);
+  const driversCount = new Set(driverDaily.map((item) => item.driver)).size;
+  const daysCount = new Set(driverDaily.map((item) => item.date)).size;
+
+  const stat = (value, label) =>
+    `<span class="att-stat"><strong>${value}</strong><span>${label}</span></span>`;
+
+  const odometer = (value, hint, tone) => `
+    <div class="att-cell">
+      <span class="att-num" dir="ltr">${value !== null ? formatNumber(value) : "—"}</span>
+      <span class="att-hint"><span class="att-dot ${tone}"></span>${hint}</span>
+    </div>
+  `;
+
+  const attSize = ui.attSize;
+  const perPage = attSize === "all" ? driverDaily.length : Number(attSize) || 10;
+  const totalPages = Math.max(1, Math.ceil(driverDaily.length / perPage));
+  const page = Math.min(Math.max(1, ui.attPage), totalPages);
+  const start = (page - 1) * perPage;
+  const end = Math.min(start + perPage, driverDaily.length);
+
   const rows = driverDaily
+    .slice(start, end)
     .map(
       (item) => `
       <tr>
-        <td>${formatDate(item.date)}</td>
-        <td><span class="cell-main">${item.driver}</span></td>
-        <td>${item.shifts}</td>
-        <td>
-          <span class="badge badge-success">الحضور: ${item.checkIn}</span>
-          ${item.startOdometer !== null ? `<br><span class="cell-sub">ع ${formatNumber(item.startOdometer)}</span>` : ""}
-        </td>
-        <td>
-          <span class="badge badge-neutral">الانصراف: ${item.checkOut}</span>
-          ${item.endOdometer !== null ? `<br><span class="cell-sub">ع ${formatNumber(item.endOdometer)}</span>` : ""}
-        </td>
-        <td class="numeric">${formatNumber(item.trips)}</td>
-        <td class="numeric">${formatNumber(item.distance)}</td>
-        <td class="numeric">${formatDecimal(item.fuel)}</td>
+        <td class="att-date">${formatDate(item.date)}</td>
+        <td><span class="att-driver">${item.driver}</span></td>
+        <td><span class="att-shift">${item.shifts}</span></td>
+        <td>${odometer(item.startOdometer, "عداد الاستلام", "is-in")}</td>
+        <td>${odometer(item.endOdometer, "عداد التسليم", "is-out")}</td>
+        <td class="att-num-cell" dir="ltr">${formatNumber(item.trips)}</td>
+        <td class="att-num-cell" dir="ltr">${formatDecimal(item.distance)}</td>
+        <td class="att-num-cell" dir="ltr">${formatDecimal(item.fuel)}</td>
       </tr>
     `,
     )
     .join("");
+
   return `
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th>التاريخ</th>
-          <th>السائق</th>
-          <th>الوردية</th>
-          <th>الحضور</th>
-          <th>الانصراف</th>
-          <th>الرحلات</th>
-          <th>المسافة</th>
-          <th>الوقود</th>
-        </tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>
+    <div class="att-summary">
+      ${stat(formatNumber(driversCount), "سائق")}
+      ${stat(formatNumber(daysCount), "يوم")}
+      ${stat(formatNumber(totalTrips), "رحلة")}
+      ${stat(formatNumber(totalDistance), "كم")}
+      ${stat(formatDecimal(totalFuel), "لتر")}
+    </div>
+    <div class="att-scroll">
+      <table class="att-table">
+        <thead>
+          <tr>
+            <th>التاريخ</th>
+            <th>السائق</th>
+            <th>الوردية</th>
+            <th>الحضور</th>
+            <th>الانصراف</th>
+            <th class="att-num-head">الرحلات</th>
+            <th class="att-num-head">المسافة (كم)</th>
+            <th class="att-num-head">الوقود (لتر)</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    ${attendancePagination({
+      page,
+      totalPages,
+      start: driverDaily.length ? start + 1 : 0,
+      end,
+      total: driverDaily.length,
+      size: attSize,
+      perPage,
+    })}
   `;
 }
 
@@ -217,7 +295,7 @@ function contentHtml(state, filters) {
       label: "متوسط تكلفة اللتر",
       value: formatDecimal2(summary.costPerLiter),
       unit: "ج.م/لتر",
-      note: "إجمالي التكلفة ÷ إجمالى اللترات",
+      note: `${formatCurrency(summary.fuelCost)} ÷ ${formatDecimal(summary.fuelLiters)} لتر`,
       iconName: "Fuel",
     }),
     kpiCard({
@@ -412,6 +490,19 @@ function bindContent(contentHost, summary, refresh) {
   contentHost.querySelector("[data-page-size]")?.addEventListener("change", (event) => {
     ui.pageSize = event.target.value === "all" ? "all" : Number(event.target.value);
     ui.page = 1;
+    refresh();
+  });
+
+  contentHost.querySelectorAll("[data-att-page]").forEach((button) => {
+    button.addEventListener("click", () => {
+      ui.attPage = Number(button.dataset.attPage) || 1;
+      refresh();
+    });
+  });
+
+  contentHost.querySelector("[data-att-size]")?.addEventListener("change", (event) => {
+    ui.attSize = event.target.value === "all" ? "all" : Number(event.target.value);
+    ui.attPage = 1;
     refresh();
   });
 

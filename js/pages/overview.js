@@ -8,8 +8,8 @@ import {
   formatDate,
   formatDateRange,
   formatDecimal,
+  formatDecimal2,
   formatNumber,
-  formatPercent,
 } from "../utils/formatters.js";
 import { previousRange } from "../utils/date-utils.js";
 import {
@@ -168,7 +168,7 @@ function contentHtml(state, filters) {
       label: "PICK UP",
       value: formatNumber(orders.pickUpQuantity),
       unit: "وحدة",
-      note: `${formatNumber(orders.pickUpCount)} طلب · ${formatPercent(orders.pickUpShare)}`,
+      note: `${formatNumber(orders.pickUpCount)} طلب`,
       iconName: "ShoppingBag",
       delta: previous ? pctDelta(orders.pickUpQuantity, previous.orders.pickUpQuantity) : null,
       tooltip: "المعادلة: مجموع الكميات للطلبات التي حالتها PICK UP.",
@@ -177,7 +177,7 @@ function contentHtml(state, filters) {
       label: "HOLD",
       value: formatNumber(orders.holdQuantity),
       unit: "وحدة",
-      note: `${formatNumber(orders.holdCount)} طلب · ${formatPercent(orders.holdShare)}`,
+      note: `${formatNumber(orders.holdCount)} طلب`,
       iconName: "AlertTriangle",
       delta: previous ? pctDelta(orders.holdQuantity, previous.orders.holdQuantity, true) : null,
       tooltip: "المعادلة: مجموع الكميات للطلبات التي حالتها HOLD. زيادة هذا المؤشر تعني تراجعاً في الأداء.",
@@ -226,6 +226,14 @@ function contentHtml(state, filters) {
       iconName: "Fuel",
       delta: previous ? pctDelta(cars.efficiency, previous.cars.efficiency) : null,
       tooltip: "المعادلة: المسافة الإجمالية ÷ إجمالي اللترات للرحلات التي لها وقود أكبر من صفر.",
+    }),
+    kpiCard({
+      label: "متوسط تكلفة اللتر",
+      value: formatDecimal2(cars.costPerLiter),
+      unit: "ج.م/لتر",
+      note: `${formatCurrency(cars.fuelCost)} ÷ ${formatDecimal(cars.fuelLiters)} لتر`,
+      iconName: "Fuel",
+      tooltip: "المعادلة: إجمالي تكلفة سجلات الوقود ÷ إجمالي لترات الوقود لنفس السجلات فقط.",
     }),
   ];
 
@@ -362,6 +370,7 @@ function mount(root, state) {
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: "index", intersect: false },
+            layout: { padding: { top: 22, left: 8, right: 8 } },
             plugins: { legend: { position: "bottom" } },
             scales: {
               x: { grid: { display: false } },

@@ -44,8 +44,18 @@ export function applyChartDefaults() {
 Chart.defaults.plugins.datalabels = {
   display: (context) => {
     const type = /** @type {any} */ (context.chart.config).type;
-    return type === "bar" || type === "line";
+    if (type === "line") {
+      // خطان بقيم متقاربة: أرقام السلسلة الأولى فقط، وعلى نقاط متباعدة
+      // حتى تظهر بعض القيم من غير أي تراكب.
+      if (context.datasetIndex > 0) return false;
+      const points = context.chart.data.labels?.length ?? 0;
+      if (!points) return false;
+      const step = Math.max(1, Math.ceil(points / 8));
+      return context.dataIndex % step === 0;
+    }
+    return type === "bar";
   },
+  clamp: true,
   color: cssVar("--ink", "#1b2733"),
   font: {
     family: '"Almarai", "Changa", "Segoe UI", sans-serif',
@@ -60,8 +70,8 @@ Chart.defaults.plugins.datalabels = {
   align: "top",
   offset: 4,
   padding: 2,
-  backgroundColor: "rgba(255, 255, 255, 0.85)",
-  borderRadius: 4,
+  backgroundColor: "transparent",
+  borderRadius: 0,
   borderWidth: 0,
   clip: false,
 };

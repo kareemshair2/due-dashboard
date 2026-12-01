@@ -937,6 +937,143 @@
   margin-top: 1px;
 }
 
+/* ---------- Driver attendance ---------- */
+.att-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.att-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.att-stat strong {
+  color: var(--ink);
+  font-family: var(--font-en);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.att-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.att-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.att-table th {
+  padding: 9px 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.att-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.att-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.att-table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+.att-date {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.att-driver {
+  font-weight: 600;
+}
+
+.att-shift {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.att-cell {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.att-num {
+  font-family: var(--font-en);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.att-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.att-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted-2);
+}
+
+.att-dot.is-in {
+  background: var(--success);
+}
+
+.att-num-head,
+.att-num-cell {
+  text-align: end;
+}
+
+.att-num-cell {
+  font-family: var(--font-en);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .att-table {
+    min-width: 660px;
+    font-size: 11px;
+  }
+
+  .att-table th,
+  .att-table td {
+    padding: 8px 9px;
+  }
+}
+
 .th-sort {
   display: inline-flex;
   align-items: center;
