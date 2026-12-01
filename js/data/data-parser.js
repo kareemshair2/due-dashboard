@@ -212,7 +212,7 @@ export function parseTab(tabKey, raw, config) {
 }
 
 export function parseAll(rawTabs, config) {
-  const data = { orders: [], branches: [], cars: [] };
+  const data = { orders: [], branches: [], cars: [], attend: [] };
   const meta = {};
   const errors = [];
 

@@ -20,7 +20,7 @@ const state = {
   status: "idle",
   errors: [],
   lastError: null,
-  data: { orders: [], branches: [], cars: [] },
+  data: { orders: [], branches: [], cars: [], attend: [] },
   meta: {},
   validation: {
     issues: [],
