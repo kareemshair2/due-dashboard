@@ -27,6 +27,7 @@ import * as overview from "./pages/overview.js";
 import * as orders from "./pages/orders.js";
 import * as branches from "./pages/branches.js";
 import * as cars from "./pages/cars.js";
+import * as attend from "./pages/attend.js";
 import * as dataQuality from "./pages/data-quality.js";
 import * as settings from "./pages/settings.js";
 
@@ -35,6 +36,7 @@ const PAGES = {
   orders,
   branches,
   cars,
+  attend,
   "data-quality": dataQuality,
   settings,
 };

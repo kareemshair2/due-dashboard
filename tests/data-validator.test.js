@@ -180,9 +180,9 @@ describe("validateAll", () => {
   const result = validateAll(data);
 
   it("summarizes the expected real-data findings", () => {
-    expect(result.summary.total).toBe(2);
-    expect(result.summary.bySeverity).toEqual({ critical: 0, warning: 1, info: 1 });
-    expect(result.summary.byTab).toEqual({ orders: 0, branches: 1, cars: 1 });
+    expect(result.summary.total).toBe(3);
+    expect(result.summary.bySeverity).toEqual({ critical: 0, warning: 2, info: 1 });
+    expect(result.summary.byTab).toEqual({ orders: 0, branches: 1, cars: 1, attend: 1 });
   });
 
   it("sorts critical issues first, then warnings, then info", () => {
@@ -192,10 +192,11 @@ describe("validateAll", () => {
   });
 
   it("counts affected rows and codes", () => {
-    expect(result.summary.affectedRows).toBe(2);
+    expect(result.summary.affectedRows).toBe(3);
     expect(result.summary.byCode).toEqual({
       BR_EXCEPTIONAL: 1,
       CAR_ZERO_READINGS: 1,
+      ATT_MISSING_TRIPS: 1,
     });
   });
 

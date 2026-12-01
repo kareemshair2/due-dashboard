@@ -10,8 +10,8 @@ function text(parts) {
   return parts.filter(Boolean).join(" ");
 }
 
-/** @param {{ orders?: any, branches?: any, cars?: any, validation?: any, meta?: any }} input */
-export function buildInsights({ orders, branches, cars, validation, meta }) {
+/** @param {{ orders?: any, branches?: any, cars?: any, attend?: any, validation?: any, meta?: any }} input */
+export function buildInsights({ orders, branches, cars, attend, validation, meta }) {
   const insights = [];
 
   if (orders && orders.count > 0) {
@@ -169,6 +169,54 @@ export function buildInsights({ orders, branches, cars, validation, meta }) {
           Number.isFinite(cars.costPerKm)
             ? `بمتوسط ${formatDecimal(cars.costPerKm, "—")} ج.م لكل كم.`
             : ".",
+        ]),
+      });
+    }
+  }
+
+  if (attend && attend.totalRecords > 0) {
+    if (Number.isFinite(attend.attendanceRate)) {
+      insights.push({
+        id: "attend-rate",
+        severity:
+          attend.attendanceRate >= 80 ? "info" : attend.attendanceRate >= 50 ? "warning" : "critical",
+        icon: "UserCheck",
+        title: "معدل الحضور",
+        text: text([
+          `معدل الحضور <strong>${formatPercent(attend.attendanceRate)}</strong>`,
+          `من إجمالي <strong>${formatNumber(attend.totalRecords)}</strong> سجل`,
+          `من بينها <strong>${formatNumber(attend.validRecords)}</strong> سجل صالح`,
+        ]),
+      });
+    }
+
+    if (attend.activeDriverCount > 0) {
+      insights.push({
+        id: "attend-active-drivers",
+        severity: "info",
+        icon: "Users",
+        title: "السائقون النشطون",
+        text: text([
+          `<strong>${formatNumber(attend.activeDriverCount)}</strong> سائق`,
+          `من إجمالي <strong>${formatNumber(attend.uniqueDrivers)}</strong> سائق`,
+          `لديه رحلة واحدة على الأقل`,
+          `.`,
+        ]),
+      });
+    }
+
+    if (attend.topDriver) {
+      insights.push({
+        id: "attend-top-driver",
+        severity: "info",
+        icon: "User",
+        title: "أكثر سائق نشاطاً",
+        text: text([
+          `<strong>${attend.topDriver.driver}</strong>`,
+          `بعدد <strong>${formatNumber(attend.topDriver.trips)}</strong>`,
+          `رحلة`,
+          `ومعدل حضور <strong>${formatPercent(attend.topDriver.attendanceRate)}</strong>`,
+          `.`,
         ]),
       });
     }

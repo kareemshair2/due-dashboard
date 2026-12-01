@@ -147,10 +147,39 @@ function parseCarsRow(row, index, map, headers, config) {
   };
 }
 
+function parseAttendRow(row, index, map, headers, config) {
+  const dateRaw = cell(row, map.date);
+  const driverRaw = cell(row, map.driver);
+  const shiftRaw = cell(row, map.shift);
+  const tripsRaw = cell(row, map.trips);
+  if (!hasAny([dateRaw, driverRaw])) return null;
+
+  const parsedDate = parseDate(dateRaw, config.dateOrder);
+  const trips = parseNumber(tripsRaw);
+
+  return {
+    __row: index + 2,
+    __index: index,
+    tab: "attend",
+    date: parsedDate.iso,
+    dateRaw,
+    dateAmbiguous: parsedDate.ambiguous,
+    dateSource: parsedDate.source,
+    driver: text(driverRaw) || null,
+    driverRaw,
+    shift: text(shiftRaw) || null,
+    trips: trips !== null && trips > 0 ? trips : null,
+    tripsRaw,
+    isValid: trips !== null && trips > 0,
+    raw: buildRaw(headers, row, map),
+  };
+}
+
 const ROW_PARSERS = {
   orders: parseOrdersRow,
   branches: parseBranchesRow,
   cars: parseCarsRow,
+  attend: parseAttendRow,
 };
 
 export function parseTab(tabKey, raw, config) {

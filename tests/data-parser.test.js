@@ -21,17 +21,23 @@ describe("parseAll", () => {
     expect(result.data.orders).toHaveLength(4);
     expect(result.data.branches).toHaveLength(6);
     expect(result.data.cars).toHaveLength(3);
+    expect(result.data.attend).toHaveLength(3);
   });
 
   it("reports row counts and skipped blank rows in meta", () => {
     expect(result.meta.orders).toMatchObject({ count: 4, skippedRows: 1 });
     expect(result.meta.branches).toMatchObject({ count: 6, skippedRows: 1 });
     expect(result.meta.cars).toMatchObject({ count: 3, skippedRows: 1 });
+    expect(result.meta.attend).toMatchObject({ count: 3, skippedRows: 1 });
   });
 
   it("reports a missing tab instead of throwing", () => {
     const partial = parseAll({ orders: ordersRaw }, testConfig);
-    expect(partial.errors.map((error) => error.tab).sort()).toEqual(["branches", "cars"]);
+    expect(partial.errors.map((error) => error.tab).sort()).toEqual([
+      "attend",
+      "branches",
+      "cars",
+    ]);
     expect(partial.data.orders).toHaveLength(4);
     expect(partial.data.branches).toEqual([]);
   });

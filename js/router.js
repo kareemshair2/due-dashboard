@@ -1,4 +1,4 @@
-export const ROUTES = ["overview", "orders", "branches", "cars", "data-quality", "settings"];
+export const ROUTES = ["overview", "orders", "branches", "cars", "attend", "data-quality", "settings"];
 
 export function parseRoute() {
   const raw = window.location.hash.replace(/^#\/?/, "").split("?")[0].trim();

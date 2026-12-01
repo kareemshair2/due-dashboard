@@ -46,6 +46,7 @@ const state = {
     orders: createFilters(),
     branches: createFilters(),
     cars: createFilters(),
+    attend: createFilters(),
     "data-quality": createFilters(),
     settings: createFilters(),
   },

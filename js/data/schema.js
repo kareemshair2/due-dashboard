@@ -39,6 +39,18 @@ export const TAB_DEFINITIONS = {
     },
     required: ["date", "shift", "driver", "vehicle", "start", "end", "fuel", "cost", "km"],
   },
+  attend: {
+    key: "attend",
+    label: "ATTEND",
+    name: "ATTEND",
+    fields: {
+      date: ["التاريخ", "تاريخ", "Date"],
+      driver: ["اسم السائق", "السائق", "Driver", "Driver Name"],
+      shift: ["وردية", "الوردية", "Shift"],
+      trips: ["عدد الرحلات", "عدد الرحلات", "Trips", "Number of Trips"],
+    },
+    required: ["date", "driver"],
+  },
 };
 
 const DIACRITICS = /[\u064B-\u065F\u0670\u0640]/g;
@@ -132,4 +144,5 @@ export const FIELD_LABELS = {
   cost: "التكلفة",
   km: "عدد الكيلوات",
   distance: "المسافة المحسوبة",
+  trips: "عدد الرحلات",
 };

@@ -13,6 +13,7 @@ export const testConfig = {
     orders: "Orders",
     branches: "BRANCHES&AGENTS",
     cars: "Cars",
+    attend: "ATTEND",
   },
   exceptionalBranches: ["Hold", "HOLD", "معلق"],
   statusAliases: {
@@ -83,10 +84,25 @@ export const carsRaw = {
   fetchedAt: "2026-11-09T10:00:00.000Z",
 };
 
+export const attendRaw = {
+  key: "attend",
+  name: "ATTEND",
+  label: "ATTEND",
+  headers: ["التاريخ", "اسم السائق", "وردية", "عدد الرحلات", "", "", "", "", "", "", "", "اسم السائق"],
+  rows: [
+    ["Date(2026,10,9)", "عماد سليمان", "صباحية", 5, "", "", "", "", "", "", "", ""],
+    ["Date(2026,10,9)", "احمد يحي", "مسائية", 3, "", "", "", "", "", "", "", ""],
+    ["Date(2026,10,9)", "مصطفي محمد", "صباحية", 0, "", "", "", "", "", "", "", ""],
+    ["", "", "", "", "", "", "", "", "", "", "", ""],
+  ],
+  fetchedAt: "2026-11-09T10:00:00.000Z",
+};
+
 export const rawTabs = {
   orders: ordersRaw,
   branches: branchesRaw,
   cars: carsRaw,
+  attend: attendRaw,
 };
 
 /** A second Cars tab used to exercise end-before-start and mismatch rules. */

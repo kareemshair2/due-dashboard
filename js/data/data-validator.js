@@ -513,11 +513,85 @@ export function validateCars(rows) {
   return issues;
 }
 
+export function validateAttend(rows) {
+  const issues = [];
+  for (const row of rows) {
+    if (!row.date) {
+      issues.push(
+        makeIssue({
+          tab: "attend",
+          row: row.__row,
+          code: "ATT_MISSING_DATE",
+          severity: "critical",
+          field: "date",
+          value: row.dateRaw,
+          message: "تاريخ السجل مفقود أو غير صالح.",
+          record: row,
+        }),
+      );
+    } else if (row.dateAmbiguous) {
+      issues.push(
+        makeIssue({
+          tab: "attend",
+          row: row.__row,
+          code: "ATT_AMBIGUOUS_DATE",
+          severity: "info",
+          field: "date",
+          value: row.dateRaw,
+          message: "تنسيق التاريخ غامض وتم تفسيره حسب إعداد DMY/MDY.",
+          record: row,
+        }),
+      );
+    }
+
+    if (!row.driver) {
+      issues.push(
+        makeIssue({
+          tab: "attend",
+          row: row.__row,
+          code: "ATT_MISSING_DRIVER",
+          severity: "warning",
+          field: "driver",
+          value: row.driverRaw,
+          message: "اسم السائق مفقود.",
+          record: row,
+        }),
+      );
+    }
+
+    if (!row.trips) {
+      issues.push(
+        makeIssue({
+          tab: "attend",
+          row: row.__row,
+          code: "ATT_MISSING_TRIPS",
+          severity: "warning",
+          field: "trips",
+          value: row.tripsRaw,
+          message: "عدد الرحلات مفقود أو غير صالح.",
+          record: row,
+        }),
+      );
+    }
+  }
+
+  issues.push(
+    ...duplicateIssues(
+      rows,
+      (row) => `${row.date || ""}|${normalizeKey(row.driver)}|${row.shift || ""}`,
+      "attend",
+      "ATT_DUPLICATE",
+    ),
+  );
+  return issues;
+}
+
 export function validateAll(data) {
   const issues = [
     ...validateOrders(data.orders || []),
     ...validateBranches(data.branches || []),
     ...validateCars(data.cars || []),
+    ...validateAttend(data.attend || []),
   ].sort((a, b) => {
     const rank = (SEVERITY[a.severity]?.rank ?? 9) - (SEVERITY[b.severity]?.rank ?? 9);
     if (rank !== 0) return rank;
@@ -525,7 +599,7 @@ export function validateAll(data) {
   });
 
   const bySeverity = { critical: 0, warning: 0, info: 0 };
-  const byTab = { orders: 0, branches: 0, cars: 0 };
+  const byTab = { orders: 0, branches: 0, cars: 0, attend: 0 };
   const byCode = {};
   const affected = new Set();
   for (const issue of issues) {
