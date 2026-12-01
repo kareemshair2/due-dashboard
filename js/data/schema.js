@@ -45,11 +45,12 @@ export const TAB_DEFINITIONS = {
     name: "ATTEND",
     fields: {
       date: ["التاريخ", "تاريخ", "Date"],
-      driver: ["اسم السائق", "السائق", "Driver", "Driver Name"],
+      employee: ["اسم الموظف", "اسم السائق", "الموظف", "Employee", "Employee Name"],
+      attendance: ["الحضور", "حالة الحضور", "Attendance", "Status"],
       shift: ["وردية", "الوردية", "Shift"],
       trips: ["عدد الرحلات", "عدد الرحلات", "Trips", "Number of Trips"],
     },
-    required: ["date", "driver"],
+    required: ["date", "employee"],
   },
 };
 
@@ -145,4 +146,6 @@ export const FIELD_LABELS = {
   km: "عدد الكيلوات",
   distance: "المسافة المحسوبة",
   trips: "عدد الرحلات",
+  employee: "اسم الموظف",
+  attendance: "حالة الحضور",
 };

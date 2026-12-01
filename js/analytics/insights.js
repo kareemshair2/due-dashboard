@@ -190,32 +190,65 @@ export function buildInsights({ orders, branches, cars, attend, validation, meta
       });
     }
 
-    if (attend.activeDriverCount > 0) {
+    if (attend.absentWithoutPermissionRecords > 0) {
       insights.push({
-        id: "attend-active-drivers",
-        severity: "info",
-        icon: "Users",
-        title: "السائقون النشطون",
+        id: "attend-absent-without-permission",
+        severity: "warning",
+        icon: "AlertTriangle",
+        title: "غياب بدون إذن",
         text: text([
-          `<strong>${formatNumber(attend.activeDriverCount)}</strong> سائق`,
-          `من إجمالي <strong>${formatNumber(attend.uniqueDrivers)}</strong> سائق`,
-          `لديه رحلة واحدة على الأقل`,
+          `<strong>${formatNumber(attend.absentWithoutPermissionRecords)}</strong> سجل`,
+          `غياب بدون إذن`,
+          `تمثل ${formatPercent(
+            (attend.absentWithoutPermissionRecords / attend.totalRecords) * 100
+          )} من إجمالي السجلات`,
           `.`,
         ]),
       });
     }
 
-    if (attend.topDriver) {
+    if (attend.lateRecords > 0) {
       insights.push({
-        id: "attend-top-driver",
+        id: "attend-late",
+        severity: "warning",
+        icon: "Clock",
+        title: "تأخير في الحضور",
+        text: text([
+          `<strong>${formatNumber(attend.lateRecords)}</strong> سجل`,
+          `تأخير`,
+          `تمثل ${formatPercent((attend.lateRecords / attend.totalRecords) * 100)}`,
+          `من إجمالي السجلات`,
+          `.`,
+        ]),
+      });
+    }
+
+    if (attend.activeEmployeeCount > 0) {
+      insights.push({
+        id: "attend-active-employees",
+        severity: "info",
+        icon: "Users",
+        title: "الموظفون النشطون",
+        text: text([
+          `<strong>${formatNumber(attend.activeEmployeeCount)}</strong> موظف`,
+          `من إجمالي <strong>${formatNumber(attend.uniqueEmployees)}</strong> موظف`,
+          `لديه سجل حضور واحد على الأقل`,
+          `.`,
+        ]),
+      });
+    }
+
+    if (attend.topEmployee) {
+      insights.push({
+        id: "attend-top-employee",
         severity: "info",
         icon: "User",
-        title: "أكثر سائق نشاطاً",
+        title: "أكثر موظف نشاطاً",
         text: text([
-          `<strong>${attend.topDriver.driver}</strong>`,
-          `بعدد <strong>${formatNumber(attend.topDriver.trips)}</strong>`,
+          `<strong>${attend.topEmployee.employee}</strong>`,
+          `بعدد <strong>${formatNumber(attend.topEmployee.trips)}</strong>`,
           `رحلة`,
-          `ومعدل حضور <strong>${formatPercent(attend.topDriver.attendanceRate)}</strong>`,
+          `ومعدل حضور <strong>${formatPercent(attend.topEmployee.attendanceRate)}</strong>`,
           `.`,
         ]),
       });

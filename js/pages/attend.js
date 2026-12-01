@@ -4,7 +4,6 @@ import { chartCard, renderChart, CHART_COLORS } from "../components/chart.js";
 import { tableCard, sortRows } from "../components/table.js";
 import { icon } from "../utils/icons.js";
 import {
-  formatCurrency,
   formatDate,
   formatDateRange,
   formatDecimal,
@@ -13,20 +12,14 @@ import {
 } from "../utils/formatters.js";
 import { downloadCSV } from "../utils/csv.js";
 import { downloadExcel } from "../utils/excel.js";
-import {
-  distinctValues,
-  filterBranches,
-  filterCars,
-  filterExceptionalBranches,
-  filterOrders,
-} from "../analytics/filters.js";
+import { distinctValues } from "../analytics/filters.js";
 import { summarizeAttend } from "../analytics/attend-analytics.js";
 import { buildInsights } from "../analytics/insights.js";
 
 export const meta = {
-  title: "حضور وانصراف السائقين",
+  title: "حضور وانصراف الموظفين",
   description:
-    "تحليل الحضور والانصراف حسب السائقين والوردية والتاريخ، مع حساب معدل الحضور ومؤشرات الأداء.",
+    "تحليل الحضور والانصراف حسب الموظفين والورديات والتاريخ، مع حساب معدل الحضور ومؤشرات الأداء.",
 };
 
 /** @type {{ sort: { key: string, dir: string }, page: number, pageSize: number | "all" }} */
@@ -35,8 +28,8 @@ const ui = { sort: { key: "date", dir: "desc" }, page: 1, pageSize: 10 };
 function optionsFor(state) {
   return {
     date: true,
-    search: { placeholder: "ابحث باسم السائق أو الوردية" },
-    drivers: distinctValues(state.data.attend, (row) => row.driver).map((value) => ({
+    search: { placeholder: "ابحث باسم الموظف أو الوردية" },
+    employees: distinctValues(state.data.attend, (row) => row.employee).map((value) => ({
       value,
       label: value,
     })),
@@ -44,6 +37,12 @@ function optionsFor(state) {
       value,
       label: value,
     })),
+    attendances: [
+      { value: "حضور", label: "حضور" },
+      { value: "تاخير", label: "تأخير" },
+      { value: "غياب ب اذن", label: "غياب بإذن" },
+      { value: "غياب بدون اذن", label: "غياب بدون إذن" },
+    ],
   };
 }
 
@@ -53,22 +52,28 @@ function compute(state, filters) {
 
 function filterAttend(rows, filters) {
   return rows.filter((row) => {
-    if (!filters.from && !filters.to) {
-      // no date filter
-    } else if (!inDateRange(row.date, filters.from, filters.to)) {
+    if ((filters.from || filters.to) && !inDateRange(row.date, filters.from, filters.to)) {
       return false;
     }
-    if (filters.drivers && filters.drivers.length && !filters.drivers.includes(row.driver)) {
+    if (filters.employees && filters.employees.length && !filters.employees.includes(row.employee)) {
       return false;
     }
     if (filters.shifts && filters.shifts.length && !filters.shifts.includes(row.shift)) {
       return false;
     }
     if (
+      filters.attendances &&
+      filters.attendances.length &&
+      !filters.attendances.includes(row.attendance)
+    ) {
+      return false;
+    }
+    if (
       filters.search &&
       !(
-        (row.driver && row.driver.includes(filters.search)) ||
-        (row.shift && row.shift.includes(filters.search))
+        (row.employee && row.employee.includes(filters.search)) ||
+        (row.shift && row.shift.includes(filters.search)) ||
+        (row.attendance && row.attendance.includes(filters.search))
       )
     ) {
       return false;
@@ -119,38 +124,55 @@ function contentHtml(state, filters) {
       label: "إجمالي السجلات",
       value: formatNumber(summary.totalRecords),
       unit: "سجل",
-      note: `${formatNumber(summary.uniqueDrivers)} سائق فريد`,
+      note: `${formatNumber(summary.uniqueEmployees)} موظف فريد`,
       iconName: "FileText",
       accent: true,
       tooltip: "عدد صفوف الحضور المسجلة في الفترة المختارة",
     }),
     kpiCard({
-      label: "السائقون الفريدون",
-      value: formatNumber(summary.uniqueDrivers),
-      unit: "سائق",
-      note: "كل سائق يُحتسب مرة واحدة",
+      label: "الموظفون الفريدون",
+      value: formatNumber(summary.uniqueEmployees),
+      unit: "موظف",
+      note: "كل موظف يُحتسب مرة واحدة",
       iconName: "Users",
-      tooltip: "عدد السائقين المميزين في السجلات",
+      tooltip: "عدد الموظفين المميزين في السجلات",
     }),
     kpiCard({
-      label: "السجلات الصالحة",
-      value: formatNumber(summary.validRecords),
+      label: "الحضور",
+      value: formatNumber(summary.presentRecords),
       unit: "سجل",
-      note: `معدل الحضور ${formatPercent(summary.attendanceRate)}`,
+      note: formatPercent(summary.attendanceRate),
       iconName: "CheckCircle2",
-      delta:
-        summary.attendanceRate !== null
-          ? { value: summary.attendanceRate, tone: "good" }
-          : null,
-      tooltip: "السجلات التي بها عدد رحلات أكبر من صفر",
+      tooltip: "السجلات التي حالة حضورها 'حضور'",
     }),
     kpiCard({
-      label: "السجلات الناقصة",
-      value: formatNumber(summary.invalidRecords),
+      label: "تأخير",
+      value: formatNumber(summary.lateRecords),
       unit: "سجل",
-      note: summary.invalidRecords ? "بدون رحلات مسجلة" : "جميع السجلات صالحة",
+      iconName: "Clock",
+      tooltip: "السجلات التي حالة حضورها 'تأخير'",
+    }),
+    kpiCard({
+      label: "غياب بإذن",
+      value: formatNumber(summary.absentWithPermissionRecords),
+      unit: "سجل",
+      iconName: "UserCheck",
+      tooltip: "السجلات التي حالة حضورها 'غياب بإذن'",
+    }),
+    kpiCard({
+      label: "غياب بدون إذن",
+      value: formatNumber(summary.absentWithoutPermissionRecords),
+      unit: "سجل",
       iconName: "AlertTriangle",
-      tooltip: "السجلات التي لا تحتوي على عدد رحلات صالح",
+      tooltip: "السجلات التي حالة حضورها 'غياب بدون إذن'",
+    }),
+    kpiCard({
+      label: "معدل الحضور",
+      value: formatPercent(summary.attendanceRate),
+      unit: "%",
+      note: "الحضور والتأخير ÷ إجمالي السجلات",
+      iconName: "TrendingUp",
+      tooltip: "نسبة السجلات الصالحة (الحضور + التأخير + غياب بإذن) إلى إجمالي السجلات",
     }),
     kpiCard({
       label: "إجمالي الرحلات",
@@ -158,23 +180,7 @@ function contentHtml(state, filters) {
       unit: "رحلة",
       note: "مجموع عدد الرحلات المسجلة",
       iconName: "TripOrigin",
-      tooltip: "مجموع عمود عدد الرحلات للسجلات الصالحة",
-    }),
-    kpiCard({
-      label: "معدل الحضور",
-      value: formatPercent(summary.attendanceRate),
-      unit: "%",
-      note: "السجلات الصالحة ÷ إجمالي السجلات",
-      iconName: "TrendingUp",
-      tooltip: "نسبة السجلات التي تحتوي على رحلات إلى إجمالي السجلات",
-    }),
-    kpiCard({
-      label: "السائقون النشطون",
-      value: formatNumber(summary.activeDriverCount),
-      unit: "سائق",
-      note: "لديه رحلة واحدة على الأقل",
-      iconName: "UserCheck",
-      tooltip: "عدد السائقين الذين لديهم سجل واحد على الأقل برحلات صالحة",
+      tooltip: "مجموع عمود عدد الرحلات للسجلات الصالحة فقط",
     }),
   ];
 
@@ -187,10 +193,30 @@ function contentHtml(state, filters) {
       render: (row) => `<span class="cell-main">${formatDate(row.date)}</span><span class="cell-sub">صف ${row.__row}</span>`,
     },
     {
-      key: "driver",
-      label: "السائق",
+      key: "employee",
+      label: "الموظف",
       sortable: true,
-      render: (row) => `<span class="cell-main">${row.driver || "—"}</span>`,
+      render: (row) => `<span class="cell-main">${row.employee || "—"}</span>`,
+    },
+    {
+      key: "attendance",
+      label: "الحالة",
+      sortable: true,
+      render: (row) => {
+        const badgeMap = {
+          present: "badge-success",
+          late: "badge-warning",
+          absent_with_permission: "badge-info",
+          absent_without_permission: "badge-danger",
+        };
+        const labelMap = {
+          present: "حضور",
+          late: "تأخير",
+          absent_with_permission: "غياب بإذن",
+          absent_without_permission: "غياب بدون إذن",
+        };
+        return `<span class="badge ${badgeMap[row.attendanceStatus] || "badge-neutral"}">${labelMap[row.attendanceStatus] || row.attendance || "—"}</span>`;
+      },
     },
     {
       key: "shift",
@@ -204,15 +230,6 @@ function contentHtml(state, filters) {
       numeric: true,
       sortable: true,
       render: (row) => (Number.isFinite(row.trips) ? formatNumber(row.trips) : "—"),
-    },
-    {
-      key: "status",
-      label: "الحالة",
-      sortable: false,
-      render: (row) =>
-        row.isValid
-          ? `<span class="badge badge-success">حاضر</span>`
-          : `<span class="badge badge-neutral">بدون رحلات</span>`,
     },
   ];
 
@@ -228,10 +245,10 @@ function contentHtml(state, filters) {
         empty: summary.byDay.length === 0,
       })}
       ${chartCard({
-        id: "att-driver",
-        title: "الرحلات حسب السائق",
-        subtitle: "إجمالي الرحلات لكل سائق",
-        empty: summary.byDriver.length === 0,
+        id: "att-employee",
+        title: "الرحلات حسب الموظف",
+        subtitle: "إجمالي الرحلات لكل موظف",
+        empty: summary.byEmployee.length === 0,
       })}
     </div>
 
@@ -242,15 +259,12 @@ function contentHtml(state, filters) {
         subtitle: "عدد السجلات في كل وردية",
         empty: summary.byShift.length === 0,
       })}
-      <section class="card">
-        <div class="card-head">
-          <div class="card-head-copy">
-            <span class="card-title">مؤشرات الحضور</span>
-            <span class="card-subtitle">قراءات محسوبة من السجلات المفلترة</span>
-          </div>
-        </div>
-        <div class="card-body">${insightList(insights)}</div>
-      </section>
+      ${chartCard({
+        id: "att-status",
+        title: "توزيع حالات الحضور",
+        subtitle: "حضور، تأخير، غياب بإذن، غياب بدون إذن",
+        empty: summary.totalRecords === 0,
+      })}
     </div>
 
     <div class="section">
@@ -261,7 +275,7 @@ function contentHtml(state, filters) {
         page: ui.page,
         pageSize: ui.pageSize,
         title: "سجلات الحضور والانصراف",
-        subtitle: "سجلات السائقين بالتواريخ والورديات",
+        subtitle: "سجلات الموظفين بالتواريخ والورديات وحالات الحضور",
         actions: `
           <button type="button" class="btn btn-secondary btn-sm" data-action="export-csv">${icon("Download", 14)} CSV</button>
           <button type="button" class="btn btn-secondary btn-sm" data-action="export-excel">${icon("FileSpreadsheet", 14)} Excel</button>
@@ -274,7 +288,8 @@ function contentHtml(state, filters) {
 function sortAttendRows(summary) {
   const columns = [
     { key: "date", sortValue: (row) => row.date || "" },
-    { key: "driver", sortValue: (row) => row.driver || "" },
+    { key: "employee", sortValue: (row) => row.employee || "" },
+    { key: "attendance", sortValue: (row) => row.attendance || "" },
     { key: "shift", sortValue: (row) => row.shift || "" },
     { key: "trips", sortValue: (row) => row.trips ?? -1 },
   ];
@@ -316,12 +331,12 @@ function bindContent(contentHost, summary, refresh) {
 function exportColumns() {
   return [
     { label: "التاريخ", value: (row) => row.date || "" },
-    { label: "السائق", value: (row) => row.driver || "" },
+    { label: "الموظف", value: (row) => row.employee || "" },
+    { label: "الحالة", value: (row) => row.attendance || "" },
     { label: "الوردية", value: (row) => row.shift || "" },
-    { label: "عدد الرحلات", value: (row) => (Number.isFinite(row.trips) ? row.trips : "") },
     {
-      label: "الحالة",
-      value: (row) => (row.isValid ? "حاضر" : "بدون رحلات"),
+      label: "عدد الرحلات",
+      value: (row) => (Number.isFinite(row.trips) ? row.trips : ""),
     },
   ];
 }
@@ -344,7 +359,7 @@ function mount(root, state) {
             labels: summary.byDay.map((day) => formatDate(day.date)),
             datasets: [
               {
-                label: "السجلات الصالحة",
+                label: "الحضور والتأخير",
                 data: summary.byDay.map((day) => day.validRecords),
                 borderColor: CHART_COLORS[0],
                 backgroundColor: "rgba(164, 14, 14, 0.12)",
@@ -378,16 +393,16 @@ function mount(root, state) {
         });
       }
 
-      if (summary.byDriver.length) {
-        renderChart("att-driver", {
+      if (summary.byEmployee.length) {
+        renderChart("att-employee", {
           type: "bar",
           data: {
-            labels: summary.byDriver.map((item) => item.driver),
+            labels: summary.byEmployee.map((item) => item.employee),
             datasets: [
               {
                 label: "الرحلات",
-                data: summary.byDriver.map((item) => item.trips),
-                backgroundColor: summary.byDriver.map((_, index) =>
+                data: summary.byEmployee.map((item) => item.trips),
+                backgroundColor: summary.byEmployee.map((_, index) =>
                   CHART_COLORS[index % CHART_COLORS.length],
                 ),
                 borderRadius: 5,
@@ -420,6 +435,39 @@ function mount(root, state) {
                 backgroundColor: summary.byShift.map((_, index) =>
                   CHART_COLORS[index % CHART_COLORS.length],
                 ),
+                borderColor: "transparent",
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "62%",
+            plugins: { legend: { position: "bottom" } },
+          },
+        });
+      }
+
+      if (summary.totalRecords > 0) {
+        renderChart("att-status", {
+          type: "doughnut",
+          data: {
+            labels: ["الحضور", "التأخير", "غياب بإذن", "غياب بدون إذن"],
+            datasets: [
+              {
+                data: [
+                  summary.presentRecords,
+                  summary.lateRecords,
+                  summary.absentWithPermissionRecords,
+                  summary.absentWithoutPermissionRecords,
+                ],
+                backgroundColor: [
+                  CHART_COLORS[3],
+                  CHART_COLORS[5],
+                  CHART_COLORS[6],
+                  CHART_COLORS[2],
+                ],
                 borderColor: "transparent",
                 borderWidth: 2,
               },

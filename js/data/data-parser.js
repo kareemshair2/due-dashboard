@@ -149,13 +149,39 @@ function parseCarsRow(row, index, map, headers, config) {
 
 function parseAttendRow(row, index, map, headers, config) {
   const dateRaw = cell(row, map.date);
-  const driverRaw = cell(row, map.driver);
+  const employeeRaw = cell(row, map.employee);
+  const attendanceRaw = cell(row, map.attendance);
   const shiftRaw = cell(row, map.shift);
   const tripsRaw = cell(row, map.trips);
-  if (!hasAny([dateRaw, driverRaw])) return null;
+  if (!hasAny([dateRaw, employeeRaw])) return null;
 
   const parsedDate = parseDate(dateRaw, config.dateOrder);
-  const trips = parseNumber(tripsRaw);
+  const employee = text(employeeRaw) || null;
+  const attendance = text(attendanceRaw) || null;
+
+  // تحديد حالة الحضور
+  const isAbsentWithoutPermission = attendance === "غياب بدون اذن";
+  const isAbsentWithPermission = attendance === "غياب ب اذن";
+  const isLate = attendance === "تاخير" || attendance === "تأخر";
+  const isPresent = attendance === "حضور";
+
+  const isAbsent = isAbsentWithoutPermission || isAbsentWithPermission;
+
+  // إذا كان غياب (بعذر أو بدون)، لا تحتسب رحلات حتى لو كانت موجودة
+  const trips = isAbsent ? null : (parseNumber(tripsRaw) || null);
+
+  // السجل صالح إذا كان حضور أو تأخير أو غياب بإذن (مبرر)
+  const isValid = isPresent || isLate || isAbsentWithPermission;
+
+  const attendanceStatus = isAbsentWithoutPermission
+    ? "absent_without_permission"
+    : isAbsentWithPermission
+      ? "absent_with_permission"
+      : isLate
+        ? "late"
+        : isPresent
+          ? "present"
+          : "unknown";
 
   return {
     __row: index + 2,
@@ -165,12 +191,17 @@ function parseAttendRow(row, index, map, headers, config) {
     dateRaw,
     dateAmbiguous: parsedDate.ambiguous,
     dateSource: parsedDate.source,
-    driver: text(driverRaw) || null,
-    driverRaw,
+    employee,
+    employeeRaw,
+    attendance,
+    attendanceStatus,
     shift: text(shiftRaw) || null,
-    trips: trips !== null && trips > 0 ? trips : null,
+    trips,
     tripsRaw,
-    isValid: trips !== null && trips > 0,
+    isValid,
+    isAbsent,
+    isLate,
+    isPresent,
     raw: buildRaw(headers, row, map),
   };
 }

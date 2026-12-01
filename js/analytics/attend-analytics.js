@@ -14,26 +14,34 @@ function groupBy(rows, keyFn) {
 export function summarizeAttend(rows) {
   const totalRecords = rows.length;
 
-  // Unique drivers (individuals)
-  const driverMap = groupBy(rows, (row) => row.driver);
-  const uniqueDrivers = driverMap.size;
+  // Unique employees (individuals)
+  const employeeMap = groupBy(rows, (row) => row.employee);
+  const uniqueEmployees = employeeMap.size;
 
-  // Valid trips (isValid = true)
+  // Categorize records by attendance status
+  const presentRecords = rows.filter((row) => row.isPresent);
+  const lateRecords = rows.filter((row) => row.isLate);
+  const absentWithPermissionRecords = rows.filter((row) =>
+    row.attendanceStatus === "absent_with_permission"
+  );
+  const absentWithoutPermissionRecords = rows.filter(
+    (row) => row.attendanceStatus === "absent_without_permission"
+  );
+
   const validRecords = rows.filter((row) => row.isValid);
+  const invalidRecords = rows.filter((row) => !row.isValid);
+
+  // Total trips only from present/late records (not from absences)
   const totalTrips = sum(
     validRecords.map((row) => row.trips).filter((value) => Number.isFinite(value)),
   );
-
-  // Records without valid trips (considered as absence/missing)
-  const invalidRecords = rows.filter((row) => !row.isValid);
 
   // Attendance rate: valid records / total records
   const attendanceRate =
     totalRecords > 0 ? (validRecords.length / totalRecords) * 100 : null;
 
-  // Active drivers (those with at least one valid trip)
-  const activeDrivers = validRecords.filter((row) => row.driver).length;
-  const activeDriverCount = new Set(validRecords.map((row) => row.driver)).size;
+  // Active employees (those with at least one valid record)
+  const activeEmployeeCount = new Set(validRecords.map((row) => row.employee)).size;
 
   // Group by date for trends
   const dayMap = groupBy(rows, (row) => row.date || "غير محدد");
@@ -44,36 +52,42 @@ export function summarizeAttend(rows) {
         date,
         records: dayRows.length,
         validRecords: validDayRows.length,
+        presentRecords: dayRows.filter((row) => row.isPresent).length,
+        lateRecords: dayRows.filter((row) => row.isLate).length,
+        absentRecords: dayRows.filter((row) => row.isAbsent).length,
         trips: sum(
           validDayRows.map((row) => row.trips).filter((value) => Number.isFinite(value)),
         ),
-        drivers: new Set(validDayRows.map((row) => row.driver)).size,
+        employees: new Set(validDayRows.map((row) => row.employee)).size,
         attendanceRate:
           dayRows.length > 0 ? (validDayRows.length / dayRows.length) * 100 : null,
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // Group by driver
-  const byDriver = [...driverMap.entries()]
-    .map(([driver, driverRows]) => {
-      const validDriverRows = driverRows.filter((row) => row.isValid);
+  // Group by employee
+  const byEmployee = [...employeeMap.entries()]
+    .map(([employee, employeeRows]) => {
+      const validEmployeeRows = employeeRows.filter((row) => row.isValid);
       return {
-        driver,
-        records: driverRows.length,
-        validRecords: validDriverRows.length,
+        employee,
+        records: employeeRows.length,
+        validRecords: validEmployeeRows.length,
+        presentRecords: employeeRows.filter((row) => row.isPresent).length,
+        lateRecords: employeeRows.filter((row) => row.isLate).length,
+        absentRecords: employeeRows.filter((row) => row.isAbsent).length,
         trips: sum(
-          validDriverRows.map((row) => row.trips).filter((value) => Number.isFinite(value)),
+          validEmployeeRows.map((row) => row.trips).filter((value) => Number.isFinite(value)),
         ),
         attendanceRate:
-          driverRows.length > 0
-            ? (validDriverRows.length / driverRows.length) * 100
+          employeeRows.length > 0
+            ? (validEmployeeRows.length / employeeRows.length) * 100
             : null,
-        days: new Set(driverRows.map((row) => row.date).filter(Boolean)).size,
-        shifts: new Set(driverRows.map((row) => row.shift).filter(Boolean)).size,
+        days: new Set(employeeRows.map((row) => row.date).filter(Boolean)).size,
+        shifts: new Set(employeeRows.map((row) => row.shift).filter(Boolean)).size,
       };
     })
-    .sort((a, b) => b.trips - a.trips || a.driver.localeCompare(b.driver, "ar"));
+    .sort((a, b) => b.trips - a.trips || a.employee.localeCompare(b.employee, "ar"));
 
   // Group by shift
   const shiftMap = groupBy(rows, (row) => row.shift || "غير محدد");
@@ -84,6 +98,9 @@ export function summarizeAttend(rows) {
         shift,
         records: shiftRows.length,
         validRecords: validShiftRows.length,
+        presentRecords: shiftRows.filter((row) => row.isPresent).length,
+        lateRecords: shiftRows.filter((row) => row.isLate).length,
+        absentRecords: shiftRows.filter((row) => row.isAbsent).length,
         trips: sum(
           validShiftRows.map((row) => row.trips).filter((value) => Number.isFinite(value)),
         ),
@@ -96,21 +113,25 @@ export function summarizeAttend(rows) {
   return {
     rows,
     totalRecords,
-    uniqueDrivers,
+    uniqueEmployees,
     validRecords: validRecords.length,
     invalidRecords: invalidRecords.length,
+    presentRecords: presentRecords.length,
+    lateRecords: lateRecords.length,
+    absentWithPermissionRecords: absentWithPermissionRecords.length,
+    absentWithoutPermissionRecords: absentWithoutPermissionRecords.length,
     totalTrips,
     attendanceRate,
-    activeDriverCount,
-    topDriver: byDriver[0] || null,
+    activeEmployeeCount,
+    topEmployee: byEmployee[0] || null,
     byDay,
-    byDriver,
+    byEmployee,
     byShift,
     invalidRows: invalidRecords,
   };
 }
 
-export function attendShare(summary, driverName) {
-  const item = summary.byDriver.find((entry) => entry.driver === driverName);
+export function attendShare(summary, employeeName) {
+  const item = summary.byEmployee.find((entry) => entry.employee === employeeName);
   return item?.attendanceRate ?? null;
 }

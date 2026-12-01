@@ -544,22 +544,43 @@ export function validateAttend(rows) {
       );
     }
 
-    if (!row.driver) {
+    if (!row.employee) {
       issues.push(
         makeIssue({
           tab: "attend",
           row: row.__row,
-          code: "ATT_MISSING_DRIVER",
+          code: "ATT_MISSING_EMPLOYEE",
           severity: "warning",
-          field: "driver",
-          value: row.driverRaw,
-          message: "اسم السائق مفقود.",
+          field: "employee",
+          value: row.employeeRaw,
+          message: "اسم الموظف مفقود.",
           record: row,
         }),
       );
     }
 
-    if (!row.trips) {
+    if (!row.attendance) {
+      issues.push(
+        makeIssue({
+          tab: "attend",
+          row: row.__row,
+          code: "ATT_MISSING_ATTENDANCE",
+          severity: "warning",
+          field: "attendance",
+          value: row.attendanceRaw,
+          message: "حالة الحضور مفقودة.",
+          record: row,
+        }),
+      );
+    }
+
+    // عدد الرحلات اختياري في حالات الغياب، لا نبلغ عنه كمشكلة إذا كان الغياب مسجلاً
+    if (
+      row.attendance &&
+      row.attendance !== "غياب بدون اذن" &&
+      row.attendance !== "غياب ب اذن" &&
+      !row.trips
+    ) {
       issues.push(
         makeIssue({
           tab: "attend",
@@ -578,7 +599,7 @@ export function validateAttend(rows) {
   issues.push(
     ...duplicateIssues(
       rows,
-      (row) => `${row.date || ""}|${normalizeKey(row.driver)}|${row.shift || ""}`,
+      (row) => `${row.date || ""}|${normalizeKey(row.employee)}|${row.shift || ""}`,
       "attend",
       "ATT_DUPLICATE",
     ),
