@@ -7,6 +7,7 @@ export const PAGE_META = {
   orders: { title: "الطلبات", eyebrow: "Orders", icon: "ShoppingBag" },
   branches: { title: "الفروع والوكلاء", eyebrow: "Branches & Agents", icon: "GitBranch" },
   cars: { title: "العربات", eyebrow: "Cars", icon: "Car" },
+  attend: { title: "حضور وانصراف الموظفين", eyebrow: "ATTEND", icon: "Users" },
   "data-quality": { title: "جودة البيانات", eyebrow: "Data Quality", icon: "ShieldCheck" },
   settings: { title: "الإعدادات", eyebrow: "Settings", icon: "Settings" },
 };
@@ -16,6 +17,7 @@ export const NAV_ITEMS = [
   { route: "orders", label: "الطلبات", icon: "ShoppingBag", section: "التحليلات" },
   { route: "branches", label: "الفروع والوكلاء", icon: "GitBranch", section: "التحليلات" },
   { route: "cars", label: "العربات", icon: "Car", section: "التحليلات" },
+  { route: "attend", label: "الحضور والغياب", icon: "Users", section: "التحليلات" },
   { route: "data-quality", label: "جودة البيانات", icon: "ShieldCheck", section: "النظام", badge: true },
   { route: "settings", label: "الإعدادات", icon: "Settings", section: "النظام" },
 ];
