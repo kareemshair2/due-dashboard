@@ -178,9 +178,19 @@ function bindGlobalEvents() {
 
 function hideBoot() {
   const boot = document.getElementById("boot");
-  if (!boot) return;
-  boot.classList.add("is-hiding");
-  setTimeout(() => boot.remove(), 320);
+  if (!boot) return Promise.resolve();
+  return new Promise((resolve) => {
+    // 2.5s: DUE grows to cover the screen
+    setTimeout(() => boot.classList.add("is-expanding"), 2500);
+    // 3s: fade out the intro and reveal the dashboard that loaded in background
+    setTimeout(() => {
+      boot.classList.add("is-hiding");
+      setTimeout(() => {
+        boot.remove();
+        resolve();
+      }, 460);
+    }, 3000);
+  });
 }
 
 async function main() {
@@ -213,10 +223,15 @@ async function main() {
     renderAll();
   }
 
-  hideBoot();
-
-  await loadCachedData();
-  await fetchData({ force: true });
+  // Start the 3s intro timeline, but load data in the background immediately
+  // so the dashboard is already ready when the intro finishes.
+  const introDone = hideBoot();
+  loadCachedData()
+    .then(() => fetchData({ force: true }))
+    .catch(() => {
+      /* fetchData handles its own errors and keeps cached data */
+    });
+  await introDone;
 }
 
 main().catch((error) => {
