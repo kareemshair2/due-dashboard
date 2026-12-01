@@ -24,6 +24,10 @@ export const meta = {
 
 /** @type {{ sort: { key: string, dir: string }, page: number, pageSize: number | "all" }} */
 const ui = { sort: { key: "date", dir: "desc" }, page: 1, pageSize: 10 };
+/** @type {{ sort: { key: string, dir: string }, page: number, pageSize: number | "all" }} */
+const uiEmp = { sort: { key: "records", dir: "desc" }, page: 1, pageSize: 10 };
+/** @type {{ sort: { key: string, dir: string }, page: number, pageSize: number | "all" }} */
+const uiShift = { sort: { key: "records", dir: "desc" }, page: 1, pageSize: 10 };
 
 function optionsFor(state) {
   return {
@@ -109,6 +113,78 @@ function insightList(insights) {
         .join("")}
     </div>
   `;
+}
+
+function employeeStatsTable(summary) {
+  const columns = [
+    { key: "employee", label: "الموظف", sticky: true, render: (r) => `<strong>${r.employee}</strong>` },
+    { key: "records", label: "السجلات", numeric: true, sortValue: (r) => r.records, render: (r) => formatNumber(r.records) },
+    {
+      key: "presentRecords",
+      label: "حضور",
+      numeric: true,
+      sortValue: (r) => r.presentRecords,
+      render: (r) => `<span class="badge badge-success">${formatNumber(r.presentRecords)}</span>`,
+    },
+    {
+      key: "lateRecords",
+      label: "تأخير",
+      numeric: true,
+      sortValue: (r) => r.lateRecords,
+      render: (r) => `<span class="badge badge-warning">${formatNumber(r.lateRecords)}</span>`,
+    },
+    {
+      key: "absentRecords",
+      label: "غياب",
+      numeric: true,
+      sortValue: (r) => r.absentRecords,
+      render: (r) => `<span class="badge badge-danger">${formatNumber(r.absentRecords)}</span>`,
+    },
+    {
+      key: "attendanceRate",
+      label: "معدل الحضور",
+      numeric: true,
+      sortValue: (r) => r.attendanceRate ?? -1,
+      render: (r) => formatPercent(r.attendanceRate),
+    },
+    { key: "trips", label: "الرحلات", numeric: true, sortValue: (r) => r.trips, render: (r) => formatNumber(r.trips) },
+    { key: "days", label: "الأيام", numeric: true, sortValue: (r) => r.days, render: (r) => formatNumber(r.days) },
+    { key: "shifts", label: "الفترات", numeric: true, sortValue: (r) => r.shifts, render: (r) => formatNumber(r.shifts) },
+  ];
+  const rows = sortRows(summary.byEmployee, uiEmp.sort, columns);
+  return tableCard({
+    columns,
+    rows,
+    sort: uiEmp.sort,
+    page: uiEmp.page,
+    pageSize: uiEmp.pageSize,
+    title: "إحصائيات الحضور والغياب لكل موظف",
+    subtitle: "حضور، تأخير، غياب، رحلات، وأيام وفترات العمل",
+    actions: `<span data-stats="employee" hidden></span>`,
+  });
+}
+
+function shiftStatsTable(summary) {
+  const columns = [
+    { key: "shift", label: "الفترة / الوردية", sticky: true, render: (r) => `<strong>${r.shift}</strong>` },
+    { key: "records", label: "السجلات", numeric: true, sortValue: (r) => r.records, render: (r) => formatNumber(r.records) },
+    { key: "presentRecords", label: "حضور", numeric: true, sortValue: (r) => r.presentRecords, render: (r) => formatNumber(r.presentRecords) },
+    { key: "lateRecords", label: "تأخير", numeric: true, sortValue: (r) => r.lateRecords, render: (r) => formatNumber(r.lateRecords) },
+    { key: "absentRecords", label: "غياب", numeric: true, sortValue: (r) => r.absentRecords, render: (r) => formatNumber(r.absentRecords) },
+    { key: "attendanceRate", label: "معدل الحضور", numeric: true, sortValue: (r) => r.attendanceRate ?? -1, render: (r) => formatPercent(r.attendanceRate) },
+    { key: "trips", label: "الرحلات", numeric: true, sortValue: (r) => r.trips, render: (r) => formatNumber(r.trips) },
+  ];
+  const rows = sortRows(summary.byShift, uiShift.sort, columns);
+  return tableCard({
+    columns,
+    rows,
+    sort: uiShift.sort,
+    page: uiShift.page,
+    pageSize: uiShift.pageSize,
+    title: "إحصائيات الفترات والورديات",
+    subtitle: "توزيع الحضور والغياب والرحلات على فترات العمل",
+    actions: `<span data-stats="shift" hidden></span>`,
+  });
 }
 
 function contentHtml(state, filters) {
@@ -268,6 +344,14 @@ function contentHtml(state, filters) {
     </div>
 
     <div class="section">
+      ${employeeStatsTable(summary)}
+    </div>
+
+    <div class="section">
+      ${shiftStatsTable(summary)}
+    </div>
+
+    <div class="section">
       ${tableCard({
         columns,
         rows,
@@ -299,24 +383,44 @@ function sortAttendRows(summary) {
 function bindContent(contentHost, summary, refresh) {
   contentHost.querySelectorAll("[data-sort-key]").forEach((button) => {
     button.addEventListener("click", () => {
+      const table = button.closest(".table-card");
+      const isEmp = table?.querySelector('[data-stats="employee"]');
+      const isShift = table?.querySelector('[data-stats="shift"]');
+      const sortState = isEmp ? uiEmp.sort : isShift ? uiShift.sort : ui.sort;
       const key = button.dataset.sortKey;
-      if (ui.sort.key === key) ui.sort.dir = ui.sort.dir === "asc" ? "desc" : "asc";
-      else ui.sort = { key, dir: "asc" };
+      if (sortState.key === key) sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
+      else {
+        sortState.key = key;
+        sortState.dir = "asc";
+      }
       refresh();
     });
   });
 
   contentHost.querySelectorAll("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
-      ui.page = Number(button.dataset.page) || 1;
+      const table = button.closest(".table-card");
+      const isEmp = table?.querySelector('[data-stats="employee"]');
+      const isShift = table?.querySelector('[data-stats="shift"]');
+      const page = Number(button.dataset.page) || 1;
+      if (isEmp) uiEmp.page = page;
+      else if (isShift) uiShift.page = page;
+      else ui.page = page;
       refresh();
     });
   });
 
-  contentHost.querySelector("[data-page-size]")?.addEventListener("change", (event) => {
-    ui.pageSize = event.target.value === "all" ? "all" : Number(event.target.value);
-    ui.page = 1;
-    refresh();
+  contentHost.querySelectorAll("[data-page-size]")?.forEach((select) => {
+    select.addEventListener("change", (event) => {
+      const table = select.closest(".table-card");
+      const isEmp = table?.querySelector('[data-stats="employee"]');
+      const isShift = table?.querySelector('[data-stats="shift"]');
+      const value = event.target.value === "all" ? "all" : Number(event.target.value);
+      if (isEmp) { uiEmp.pageSize = value; uiEmp.page = 1; }
+      else if (isShift) { uiShift.pageSize = value; uiShift.page = 1; }
+      else { ui.pageSize = value; ui.page = 1; }
+      refresh();
+    });
   });
 
   const rows = () => sortAttendRows(summary);
