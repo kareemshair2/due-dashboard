@@ -21,7 +21,7 @@ var DEFAULTS = {
   SHEET_CARS: "Cars",
   SHEET_ATTEND: "ATTEND",
   CACHE_SECONDS: "300",
-  MAX_ROWS: "5000",
+  MAX_ROWS: "1500",
 };
 
 // Fallback used when Script Properties are not set.
@@ -133,6 +133,10 @@ function readTab_(spreadsheet, tabKey, sheetName, maxRows, timeZone) {
     var row = values[index].map(function (cell) {
       return serializeCell_(cell, timeZone);
     });
+    // Trim trailing empty cells to keep the JSONP payload small and fast.
+    while (row.length && (row[row.length - 1] === null || row[row.length - 1] === "")) {
+      row.pop();
+    }
     rows.push(row);
   }
 

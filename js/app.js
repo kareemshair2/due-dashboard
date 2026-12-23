@@ -180,16 +180,16 @@ function hideBoot() {
   const boot = document.getElementById("boot");
   if (!boot) return Promise.resolve();
   return new Promise((resolve) => {
-    // 2.5s: DUE grows to cover the screen
-    setTimeout(() => boot.classList.add("is-expanding"), 2500);
-    // 3s: fade out the intro and reveal the dashboard that loaded in background
+    // 1.2s: DUE grows to cover the screen
+    setTimeout(() => boot.classList.add("is-expanding"), 1200);
+    // 1.8s: fade out the intro and reveal the dashboard that loaded in background
     setTimeout(() => {
       boot.classList.add("is-hiding");
       setTimeout(() => {
         boot.remove();
         resolve();
-      }, 460);
-    }, 3000);
+      }, 380);
+    }, 1800);
   });
 }
 
@@ -223,11 +223,12 @@ async function main() {
     renderAll();
   }
 
-  // Start the 3s intro timeline, but load data in the background immediately
-  // so the dashboard is already ready when the intro finishes.
+  // Start the 1.8s intro timeline, but load data in the background immediately.
+  // Local cache renders instantly; then a quiet refresh uses Apps Script's cache
+  // (no nocache=1) so opening the dashboard stays fast. The refresh button still forces.
   const introDone = hideBoot();
   loadCachedData()
-    .then(() => fetchData({ force: true }))
+    .then(() => fetchData({ force: false, quiet: true }))
     .catch(() => {
       /* fetchData handles its own errors and keeps cached data */
     });
