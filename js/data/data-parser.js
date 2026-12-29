@@ -206,11 +206,40 @@ function parseAttendRow(row, index, map, headers, config) {
   };
 }
 
+function parseCostsRow(row, index, map, headers, config) {
+  const dateRaw = cell(row, map.date);
+  const vehicleRaw = cell(row, map.vehicle);
+  const categoryRaw = cell(row, map.category);
+  const itemRaw = cell(row, map.item);
+  const costRaw = cell(row, map.cost);
+  if (!hasAny([dateRaw, vehicleRaw, categoryRaw, itemRaw, costRaw])) return null;
+
+  const parsedDate = parseDate(dateRaw, config.dateOrder);
+  const cost = parseNumber(costRaw);
+
+  return {
+    __row: index + 2,
+    __index: index,
+    tab: "costs",
+    date: parsedDate.iso,
+    dateRaw,
+    dateAmbiguous: parsedDate.ambiguous,
+    dateSource: parsedDate.source,
+    vehicle: text(vehicleRaw) || null,
+    category: text(categoryRaw) || null,
+    item: text(itemRaw) || null,
+    cost,
+    costRaw,
+    raw: buildRaw(headers, row, map),
+  };
+}
+
 const ROW_PARSERS = {
   orders: parseOrdersRow,
   branches: parseBranchesRow,
   cars: parseCarsRow,
   attend: parseAttendRow,
+  costs: parseCostsRow,
 };
 
 export function parseTab(tabKey, raw, config) {
@@ -243,7 +272,7 @@ export function parseTab(tabKey, raw, config) {
 }
 
 export function parseAll(rawTabs, config) {
-  const data = { orders: [], branches: [], cars: [], attend: [] };
+  const data = { orders: [], branches: [], cars: [], attend: [], costs: [] };
   const meta = {};
   const errors = [];
 

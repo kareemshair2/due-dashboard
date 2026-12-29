@@ -22,6 +22,7 @@ describe("parseAll", () => {
     expect(result.data.branches).toHaveLength(6);
     expect(result.data.cars).toHaveLength(3);
     expect(result.data.attend).toHaveLength(3);
+    expect(result.data.costs).toHaveLength(1);
   });
 
   it("reports row counts and skipped blank rows in meta", () => {
@@ -29,6 +30,7 @@ describe("parseAll", () => {
     expect(result.meta.branches).toMatchObject({ count: 6, skippedRows: 1 });
     expect(result.meta.cars).toMatchObject({ count: 3, skippedRows: 1 });
     expect(result.meta.attend).toMatchObject({ count: 3, skippedRows: 1 });
+    expect(result.meta.costs).toMatchObject({ count: 1, skippedRows: 1 });
   });
 
   it("reports a missing tab instead of throwing", () => {
@@ -37,6 +39,7 @@ describe("parseAll", () => {
       "attend",
       "branches",
       "cars",
+      "costs",
     ]);
     expect(partial.data.orders).toHaveLength(4);
     expect(partial.data.branches).toEqual([]);

@@ -8,6 +8,8 @@ const ARRAY_KEYS = [
   "vehicles",
   "drivers",
   "shifts",
+  "categories",
+  "items",
   "severities",
   "tabs",
 ];

@@ -182,7 +182,7 @@ describe("validateAll", () => {
   it("summarizes the expected real-data findings", () => {
     expect(result.summary.total).toBe(2);
     expect(result.summary.bySeverity).toEqual({ critical: 0, warning: 1, info: 1 });
-    expect(result.summary.byTab).toEqual({ orders: 0, branches: 1, cars: 1, attend: 0 });
+    expect(result.summary.byTab).toEqual({ orders: 0, branches: 1, cars: 1, attend: 0, costs: 0 });
   });
 
   it("sorts critical issues first, then warnings, then info", () => {

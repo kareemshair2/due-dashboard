@@ -20,6 +20,7 @@ var DEFAULTS = {
   SHEET_BRANCHES: "BRANCHES&AGENTS",
   SHEET_CARS: "Cars",
   SHEET_ATTEND: "ATTEND",
+  SHEET_COSTS: "COSTS",
   CACHE_SECONDS: "300",
   MAX_ROWS: "1500",
 };
@@ -34,6 +35,7 @@ var TAB_LABELS = {
   branches: "BRANCHES & AGENTS",
   cars: "Cars",
   attend: "ATTEND",
+  costs: "COSTS",
 };
 
 function getConfig_() {
@@ -48,6 +50,7 @@ function getConfig_() {
       branches: (props.getProperty("SHEET_BRANCHES") || DEFAULTS.SHEET_BRANCHES).trim(),
       cars: (props.getProperty("SHEET_CARS") || DEFAULTS.SHEET_CARS).trim(),
       attend: (props.getProperty("SHEET_ATTEND") || DEFAULTS.SHEET_ATTEND).trim(),
+      costs: (props.getProperty("SHEET_COSTS") || DEFAULTS.SHEET_COSTS).trim(),
     },
     cacheSeconds: Number.isFinite(cacheSeconds) ? Math.max(0, Math.min(cacheSeconds, 21600)) : 300,
     maxRows: Number.isFinite(maxRows) ? Math.max(1, Math.min(maxRows, 50000)) : 5000,
@@ -72,6 +75,7 @@ function cacheKey_(config) {
     config.sheetNames.branches,
     config.sheetNames.cars,
     config.sheetNames.attend,
+    config.sheetNames.costs,
     config.maxRows,
   ].join("|");
   return "due:v1:" + hashKey_(raw);
@@ -182,7 +186,7 @@ function buildPayload_(skipCache) {
   var timeZone = spreadsheet.getSpreadsheetTimeZone() || Session.getScriptTimeZone();
   var tabs = {};
   var errors = [];
-  var keys = ["orders", "branches", "cars", "attend"];
+  var keys = ["orders", "branches", "cars", "attend", "costs"];
 
   for (var i = 0; i < keys.length; i += 1) {
     var tabKey = keys[i];

@@ -49,6 +49,8 @@ const config = {
     orders: (process.env.DUE_SHEET_ORDERS || "Orders").trim(),
     branches: (process.env.DUE_SHEET_BRANCHES || "BRANCHES&AGENTS").trim(),
     cars: (process.env.DUE_SHEET_CARS || "Cars").trim(),
+    attend: (process.env.DUE_SHEET_ATTEND || "ATTEND").trim(),
+    costs: (process.env.DUE_SHEET_COSTS || "COSTS").trim(),
   },
   exceptionalBranches: ["Hold", "HOLD", "معلق"],
   statusAliases: {

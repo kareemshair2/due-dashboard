@@ -20,7 +20,7 @@ const state = {
   status: "idle",
   errors: [],
   lastError: null,
-  data: { orders: [], branches: [], cars: [], attend: [] },
+  data: { orders: [], branches: [], cars: [], attend: [], costs: [] },
   meta: {},
   validation: {
     issues: [],
@@ -47,6 +47,7 @@ const state = {
     branches: createFilters(),
     cars: createFilters(),
     attend: createFilters(),
+    costs: createFilters(),
     "data-quality": createFilters(),
     settings: createFilters(),
   },

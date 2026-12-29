@@ -52,6 +52,19 @@ export const TAB_DEFINITIONS = {
     },
     required: ["date", "employee"],
   },
+  costs: {
+    key: "costs",
+    label: "COSTS",
+    name: "COSTS",
+    fields: {
+      date: ["التاريخ", "تاريخ", "Date"],
+      vehicle: ["اسم العربية", "العربة", "السيارة", "Vehicle", "Car"],
+      category: ["نوع البند", "التصنيف", "Category", "Item Type"],
+      item: ["البند", "البيان", "Item", "Description"],
+      cost: ["التكلفة", "القيمة", "Cost", "Amount"],
+    },
+    required: ["cost"],
+  },
 };
 
 const DIACRITICS = /[\u064B-\u065F\u0670\u0640]/g;
@@ -148,4 +161,6 @@ export const FIELD_LABELS = {
   trips: "عدد الرحلات",
   employee: "اسم الموظف",
   attendance: "حالة الحضور",
+  category: "نوع البند",
+  item: "البند",
 };

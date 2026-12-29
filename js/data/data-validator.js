@@ -589,12 +589,61 @@ export function validateAttend(rows) {
   return issues;
 }
 
+export function validateCosts(rows) {
+  const issues = [];
+  for (const row of rows) {
+    if (!row.date) {
+      issues.push(
+        makeIssue({
+          tab: "costs",
+          row: row.__row,
+          code: "COST_MISSING_DATE",
+          severity: "info",
+          field: "date",
+          value: row.dateRaw,
+          message: "تاريخ سجل التكلفة مفقود أو غير صالح.",
+          record: row,
+        }),
+      );
+    }
+    if (!Number.isFinite(row.cost)) {
+      issues.push(
+        makeIssue({
+          tab: "costs",
+          row: row.__row,
+          code: "COST_INVALID_AMOUNT",
+          severity: "warning",
+          field: "cost",
+          value: row.costRaw,
+          message: "قيمة التكلفة مفقودة أو غير رقمية.",
+          record: row,
+        }),
+      );
+    } else if (row.cost < 0) {
+      issues.push(
+        makeIssue({
+          tab: "costs",
+          row: row.__row,
+          code: "COST_NEGATIVE_AMOUNT",
+          severity: "critical",
+          field: "cost",
+          value: row.cost,
+          message: "قيمة التكلفة سالبة وتحتاج مراجعة.",
+          record: row,
+        }),
+      );
+    }
+  }
+  return issues;
+}
+
 export function validateAll(data) {
   const issues = [
     ...validateOrders(data.orders || []),
     ...validateBranches(data.branches || []),
     ...validateCars(data.cars || []),
     ...validateAttend(data.attend || []),
+    ...validateCosts(data.costs || []),
   ].sort((a, b) => {
     const rank = (SEVERITY[a.severity]?.rank ?? 9) - (SEVERITY[b.severity]?.rank ?? 9);
     if (rank !== 0) return rank;
@@ -602,7 +651,7 @@ export function validateAll(data) {
   });
 
   const bySeverity = { critical: 0, warning: 0, info: 0 };
-  const byTab = { orders: 0, branches: 0, cars: 0, attend: 0 };
+  const byTab = { orders: 0, branches: 0, cars: 0, attend: 0, costs: 0 };
   const byCode = {};
   const affected = new Set();
   for (const issue of issues) {

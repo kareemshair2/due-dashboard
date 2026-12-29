@@ -14,6 +14,7 @@ export const testConfig = {
     branches: "BRANCHES&AGENTS",
     cars: "Cars",
     attend: "ATTEND",
+    costs: "COSTS",
   },
   exceptionalBranches: ["Hold", "HOLD", "معلق"],
   statusAliases: {
@@ -98,11 +99,24 @@ export const attendRaw = {
   fetchedAt: "2026-11-09T10:00:00.000Z",
 };
 
+export const costsRaw = {
+  key: "costs",
+  name: "COSTS",
+  label: "COSTS",
+  headers: ["التاريخ", "اسم العربية", "نوع البند", "البند", "التكلفة", "", "", "", "نوع البند"],
+  rows: [
+    ["Date(2026,10,9)", "SUZUKI_GT06N", "ثابت", "ايجار", 400, "", "", "", ""],
+    ["", "", "", "", "", "", "", "", ""],
+  ],
+  fetchedAt: "2026-11-09T10:00:00.000Z",
+};
+
 export const rawTabs = {
   orders: ordersRaw,
   branches: branchesRaw,
   cars: carsRaw,
   attend: attendRaw,
+  costs: costsRaw,
 };
 
 /** A second Cars tab used to exercise end-before-start and mismatch rules. */
