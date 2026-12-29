@@ -240,6 +240,13 @@ function contentHtml(state) {
         subtitle: "حصة كل تصنيف من إجمالي التكاليف",
         empty: summary.byCategory.length === 0,
       })}
+      ${chartCard({
+        id: "cost-vehicle",
+        title: "التكاليف حسب العربة",
+        subtitle: "ترتيب تنازلي — اضغط على أي عربة لعرض سجلاتها",
+        span: true,
+        empty: summary.byVehicle.length === 0,
+      })}
     </div>
 
     <div class="section insight-columns">
@@ -531,6 +538,13 @@ function mount(root, state) {
             responsive: true,
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
+            onClick: (evt, elements) => {
+              const index = elements?.[0]?.index;
+              if (index === undefined) return;
+              local.drill = { type: "item", value: items[index].item, label: items[index].item };
+              ui.page = 1;
+              refresh();
+            },
             scales: { x: { beginAtZero: true }, y: { reverse: true, grid: { display: false } } },
           },
         });
@@ -549,6 +563,38 @@ function mount(root, state) {
             }],
           },
           options: { responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom" } } },
+        });
+      }
+
+      if (summary.byVehicle.length) {
+        const vehicles = summary.byVehicle.slice(0, 10);
+        renderChart("cost-vehicle", {
+          type: "bar",
+          data: {
+            labels: vehicles.map((v) => v.vehicle),
+            datasets: [{
+              label: "التكلفة (ج.م)",
+              data: vehicles.map((v) => v.cost),
+              backgroundColor: vehicles.map((_, idx) => idx === 0 ? CHART_COLORS[0] : "rgba(164, 14, 14, 0.32)"),
+              borderRadius: 5,
+              borderSkipped: false,
+              barThickness: 18,
+            }],
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            onClick: (evt, elements) => {
+              const index = elements?.[0]?.index;
+              if (index === undefined) return;
+              local.drill = { type: "vehicle", value: vehicles[index].vehicle, label: vehicles[index].vehicle };
+              ui.page = 1;
+              refresh();
+            },
+            scales: { x: { beginAtZero: true }, y: { reverse: true, grid: { display: false } } },
+          },
         });
       }
     },
