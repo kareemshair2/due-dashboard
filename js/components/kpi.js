@@ -20,9 +20,10 @@ export function kpiCard({
   accent = false,
   tooltip = "",
   delta = null,
+  drill = null,
 }) {
   return `
-    <article class="kpi-card${accent ? " is-accent" : ""}">
+    <article class="kpi-card${accent ? " is-accent" : ""}"${drill ? ` data-action="drill-${drill}" style="cursor:pointer"` : ""}>
       <div class="kpi-top">
         <span class="kpi-label" title="${tooltip || ""}">
           ${label}
