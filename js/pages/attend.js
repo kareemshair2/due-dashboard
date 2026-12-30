@@ -330,8 +330,8 @@ function contentHtml(state, filters) {
       ${chartCard({
         id: "att-employee",
         title: "الرحلات حسب الموظف",
-        subtitle: "إجمالي الرحلات لكل موظف",
-        empty: summary.byEmployee.length === 0,
+        subtitle: "الموظفون الذين سجلوا رحلات فعلية فقط",
+        empty: !summary.byEmployee.some((item) => item.trips > 0),
       })}
     </div>
 
@@ -504,16 +504,17 @@ function mount(root, state) {
         });
       }
 
-      if (summary.byEmployee.length) {
+      const employeesWithTrips = summary.byEmployee.filter((item) => item.trips > 0);
+      if (employeesWithTrips.length) {
         renderChart("att-employee", {
           type: "bar",
           data: {
-            labels: summary.byEmployee.map((item) => item.employee),
+            labels: employeesWithTrips.map((item) => item.employee),
             datasets: [
               {
                 label: "الرحلات",
-                data: summary.byEmployee.map((item) => item.trips),
-                backgroundColor: summary.byEmployee.map((_, index) =>
+                data: employeesWithTrips.map((item) => item.trips),
+                backgroundColor: employeesWithTrips.map((_, index) =>
                   CHART_COLORS[index % CHART_COLORS.length],
                 ),
                 borderRadius: 5,
